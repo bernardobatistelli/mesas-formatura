@@ -1,6 +1,6 @@
 import { memo } from 'react';
-import { NEUTRAL_SEAT } from '../../lib/colors';
-import { dietaryAbbrev, fullName, initials } from '../../model/names';
+import { inkOn, NEUTRAL_SEAT } from '../../lib/colors';
+import { fullName, initials } from '../../model/names';
 import { CHAIR_R, seatPositions } from '../../model/seats';
 import type { Group, Guest, Table } from '../../model/types';
 import type { Conflict } from '../../rules/conflicts';
@@ -18,7 +18,8 @@ export interface TableNodeProps {
   armed: boolean;
   zoom: number;
   showNames: boolean;
-  dimmed: boolean;
+  /** graduate being highlighted: everyone else fades */
+  focusGroup: string | null;
 }
 
 function TableNodeImpl(p: TableNodeProps) {
@@ -34,7 +35,8 @@ function TableNodeImpl(p: TableNodeProps) {
   const showLabels = p.showNames && zoom >= 1;
   const rot = t.rotation;
   const rad = (rot * Math.PI) / 180;
-  const linear = t.shape === 'rect' || t.shape === 'head' || t.shape === 'sweetheart';
+  const linear = t.shape === 'rect';
+  const faded = !!p.focusGroup && ![...(seats?.values() ?? [])].some((g) => g.groupId === p.focusGroup);
   const shownName = t.name.length > 16 ? t.name.slice(0, 15) + '…' : t.name;
   const fs = Math.max(
     12,
@@ -42,7 +44,7 @@ function TableNodeImpl(p: TableNodeProps) {
       ? Math.min(26, t.h * 0.4, t.w / (shownName.length * 0.5))
       : Math.min(30, t.w / 5, (t.w * 1.6) / shownName.length),
   );
-  const label = `${t.name}, ${filled} of ${t.capacity} seats${over ? ', over capacity' : ''}${t.locked ? ', locked' : ''}`;
+  const label = `${t.name}, ${filled} de ${t.capacity} lugares${over ? ', passou do limite' : ''}${t.locked ? ', travada' : ''}`;
 
   const body = (() => {
     const cls = `table-body ${hasError ? 'stroke-danger' : p.selected ? 'stroke-accent' : 'stroke-line'} fill-surface`;
@@ -65,7 +67,7 @@ function TableNodeImpl(p: TableNodeProps) {
       role="group"
       aria-label={label}
       className="table-node outline-none"
-      opacity={p.dimmed ? 0.35 : 1}
+      opacity={faded ? 0.35 : 1}
     >
       {/* drop glow for the whole table */}
       {p.dropSeat === -1 && (
@@ -103,12 +105,13 @@ function TableNodeImpl(p: TableNodeProps) {
         const anchor = wx > 0.35 ? 'start' : wx < -0.35 ? 'end' : 'middle';
         const lx = s.x + ox * (CHAIR_R + 12);
         const ly = s.y + oy * (CHAIR_R + 12);
-        const seatLabel = `${t.name} seat ${i + 1}: ${g ? fullName(g) : 'empty'}${conflicted ? ', has a conflict' : ''}`;
+        const seatLabel = `${t.name}, lugar ${i + 1}: ${g ? fullName(g) : 'vazio'}${g?.groupId && p.groups[g.groupId] ? ` (${p.groups[g.groupId].name})` : ''}${conflicted ? ', com conflito' : ''}`;
         return (
           <g
             key={i}
             transform={`translate(${s.x} ${s.y})`}
             className="seat cursor-pointer"
+            opacity={p.focusGroup && g?.groupId !== p.focusGroup ? 0.15 : 1}
             data-drop="seat"
             data-table={t.id}
             data-seat={i}
@@ -139,43 +142,11 @@ function TableNodeImpl(p: TableNodeProps) {
                   dy="0.35em"
                   fontSize={16}
                   fontWeight={600}
-                  fill="#2a2520"
+                  fill={inkOn(color)}
                   className="pointer-events-none select-none"
                 >
                   {initials(g)}
                 </text>
-              )}
-              {g && (g.dietary.length > 0 || g.access.length > 0) && lod > 5 && (
-                <g transform={`translate(${CHAIR_R - 2} ${-CHAIR_R + 2})`} className="pointer-events-none">
-                  {g.access.length > 0 && (
-                    <g transform="translate(-26 0)">
-                      <rect x={-10} y={-9} width={20} height={18} rx={5} className="fill-ink" />
-                      <text
-                        textAnchor="middle"
-                        dy="0.35em"
-                        fontSize={11}
-                        fontWeight={700}
-                        className="fill-surface"
-                      >
-                        A
-                      </text>
-                    </g>
-                  )}
-                  {g.dietary.length > 0 && (
-                    <>
-                      <rect x={-12} y={-9} width={24} height={18} rx={9} className="fill-sage" />
-                      <text
-                        textAnchor="middle"
-                        dy="0.35em"
-                        fontSize={10}
-                        fontWeight={700}
-                        className="fill-surface"
-                      >
-                        {dietaryAbbrev(g.dietary[0])}
-                      </text>
-                    </>
-                  )}
-                </g>
               )}
               {conflicted && lod > 5 && (
                 <g transform={`translate(${-CHAIR_R + 2} ${-CHAIR_R + 2})`} className="pointer-events-none">

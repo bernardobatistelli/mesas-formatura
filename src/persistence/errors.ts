@@ -24,9 +24,9 @@ export function classifyError(e: unknown): BackendError {
   );
 
   // Raised on purpose by our SQL functions when the token isn't an edit token.
-  if (msg === 'forbidden') return new BackendError('forbidden', 'This link cannot edit the plan.', detail);
+  if (msg === 'forbidden') return new BackendError('forbidden', 'Este link não pode editar o plano.', detail);
   if (/doc_too_large|asset_too_large|too_large/.test(msg))
-    return new BackendError('too_large', 'That is too large to save.', detail);
+    return new BackendError('too_large', 'É grande demais para salvar.', detail);
 
   // Setup problems: bad key, wrong URL, SQL not run / not exposed, missing grants.
   if (
@@ -36,13 +36,13 @@ export function classifyError(e: unknown): BackendError {
   )
     return new BackendError(
       'config',
-      'Supabase rejected the API key. Check that VITE_SUPABASE_ANON_KEY is the anon/publishable key of the same project as VITE_SUPABASE_URL.',
+      'O Supabase recusou a chave. Confira se VITE_SUPABASE_ANON_KEY é a chave anon/publishable do mesmo projeto de VITE_SUPABASE_URL.',
       detail,
     );
   if (err.code === 'PGRST125' || /invalid path specified/i.test(msg))
     return new BackendError(
       'config',
-      'The Supabase URL has extra characters after “.supabase.co”. Use only the Project URL, e.g. https://abcd1234.supabase.co (no /rest/v1).',
+      'O endereço do Supabase tem algo a mais depois de “.supabase.co”. Use só a Project URL, por exemplo https://abcd1234.supabase.co (sem /rest/v1).',
       detail,
     );
   if (
@@ -51,18 +51,18 @@ export function classifyError(e: unknown): BackendError {
   )
     return new BackendError(
       'config',
-      'The database isn’t set up yet (or the Supabase URL is wrong). Run supabase/migrations/0001_init.sql in the Supabase SQL editor.',
+      'O banco ainda não foi criado (ou o endereço do Supabase está errado). Rode supabase/migrations/0001_init.sql no SQL Editor do Supabase.',
       detail,
     );
   if (err.code === '42501' || /permission denied/i.test(msg))
     return new BackendError(
       'config',
-      'The database refused access to its functions. Re-run supabase/migrations/0001_init.sql so the grants are applied.',
+      'O banco recusou o acesso às funções. Rode supabase/migrations/0001_init.sql de novo para aplicar as permissões.',
       detail,
     );
 
   if (err.status && err.status >= 500)
-    return new BackendError('unavailable', 'The server is temporarily unavailable.', detail);
+    return new BackendError('unavailable', 'O servidor está fora do ar no momento.', detail);
   if (
     err.status === 0 ||
     /failed to fetch|networkerror|network request failed|fetch failed|load failed|timeout|timed out/i.test(
@@ -71,8 +71,8 @@ export function classifyError(e: unknown): BackendError {
   )
     return new BackendError(
       'network',
-      'Can’t reach the server. If your connection is fine, check that VITE_SUPABASE_URL is correct.',
+      'Não foi possível falar com o servidor. Se a internet está ok, confira VITE_SUPABASE_URL.',
       detail,
     );
-  return new BackendError('unknown', 'The server returned an unexpected error.', detail);
+  return new BackendError('unknown', 'O servidor respondeu com um erro inesperado.', detail);
 }

@@ -76,7 +76,7 @@ export class LocalBackend implements Backend {
 
   async loadPlan(token: string): Promise<LoadedPlan> {
     const hit = await findByToken(token);
-    if (!hit) throw new BackendError('not_found', 'Plan not found');
+    if (!hit) throw new BackendError('not_found', 'Plano não encontrado');
     const { p, role } = hit;
     return {
       planId: p.id,
@@ -90,14 +90,14 @@ export class LocalBackend implements Backend {
 
   async savePlan(editToken: string, doc: PlanDoc, baseVersion: number): Promise<SaveResult> {
     const hit = await findByToken(editToken);
-    if (!hit || hit.role !== 'edit') throw new BackendError('forbidden', 'This link cannot edit the plan');
+    if (!hit || hit.role !== 'edit') throw new BackendError('forbidden', 'Este link não pode editar o plano');
     const p = hit.p;
     if (p.version !== baseVersion) return { ok: false, version: p.version, doc: clone(p.doc) };
     p.doc = clone(doc);
     p.version += 1;
     p.updatedAt = new Date().toISOString();
     if (Date.now() - p.lastSnapshotAt > 10 * 60_000) {
-      snap(p, 'Autosave');
+      snap(p, 'Automática');
       p.lastSnapshotAt = Date.now();
     }
     await set(p.id, p, plans);
@@ -106,14 +106,14 @@ export class LocalBackend implements Backend {
 
   async createSnapshot(editToken: string, label: string) {
     const hit = await findByToken(editToken);
-    if (!hit || hit.role !== 'edit') throw new BackendError('forbidden', 'Not allowed');
+    if (!hit || hit.role !== 'edit') throw new BackendError('forbidden', 'Sem permissão');
     snap(hit.p, label);
     await set(hit.p.id, hit.p, plans);
   }
 
   async listSnapshots(editToken: string): Promise<SnapshotMeta[]> {
     const hit = await findByToken(editToken);
-    if (!hit || hit.role !== 'edit') throw new BackendError('forbidden', 'Not allowed');
+    if (!hit || hit.role !== 'edit') throw new BackendError('forbidden', 'Sem permissão');
     return hit.p.snapshots.map((s) => ({
       id: s.id,
       version: s.version,
@@ -127,14 +127,14 @@ export class LocalBackend implements Backend {
   async getSnapshot(editToken: string, id: string): Promise<PlanDoc> {
     const hit = await findByToken(editToken);
     const s = hit?.role === 'edit' ? hit.p.snapshots.find((x) => x.id === id) : undefined;
-    if (!s) throw new BackendError('not_found', 'Snapshot not found');
+    if (!s) throw new BackendError('not_found', 'Versão não encontrada');
     return clone(s.doc);
   }
 
   async putAsset(editToken: string, blob: Blob): Promise<string> {
     const hit = await findByToken(editToken);
-    if (!hit || hit.role !== 'edit') throw new BackendError('forbidden', 'Not allowed');
-    if (blob.size > MAX_ASSET_BYTES) throw new BackendError('too_large', 'Image too large');
+    if (!hit || hit.role !== 'edit') throw new BackendError('forbidden', 'Sem permissão');
+    if (blob.size > MAX_ASSET_BYTES) throw new BackendError('too_large', 'Imagem grande demais');
     const id = uid(16);
     await set(id, { planId: hit.p.id, blob }, assets);
     return id;
@@ -142,7 +142,7 @@ export class LocalBackend implements Backend {
 
   async getAsset(_token: string, assetId: string): Promise<Blob> {
     const a = await get<{ blob: Blob }>(assetId, assets);
-    if (!a) throw new BackendError('not_found', 'Image not found');
+    if (!a) throw new BackendError('not_found', 'Imagem não encontrada');
     return a.blob;
   }
 

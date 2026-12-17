@@ -1,8 +1,15 @@
 // User-level commands. Each is one undoable step.
 import { nextGroupColor } from '../lib/colors';
 import { uid } from '../lib/id';
-import { makeElement, makeGuest, makeTable, nextTableNumber, isSegment } from '../model/factory';
-import { fullName } from '../model/names';
+import {
+  ELEMENT_DEFAULTS,
+  makeElement,
+  makeGuest,
+  makeTable,
+  nextTableNumber,
+  isSegment,
+} from '../model/factory';
+import { fullName, PLUS_ONE } from '../model/names';
 import {
   assignGuests,
   compactTable,
@@ -25,14 +32,10 @@ import { commit, getDoc } from './planStore';
 import { toast } from './toastStore';
 import { useUi } from './uiStore';
 
-const touchLayout = (d: PlanDoc) => {
-  if (d.settings.sampleLayout) d.settings.sampleLayout = false;
-};
-
 // ---------- guests
 export function addGuest(over: Partial<Guest> = {}): string {
   const g = makeGuest({ rsvp: 'attending', ...over });
-  commit('Add guest', (d) => {
+  commit('Adicionar convidado', (d) => {
     d.guests[g.id] = g;
   });
   return g.id;
@@ -40,7 +43,7 @@ export function addGuest(over: Partial<Guest> = {}): string {
 
 export function updateGuest(id: string, patch: Partial<Guest>) {
   commit(
-    'Edit guest',
+    'Editar convidado',
     (d) => {
       const g = d.guests[id];
       if (!g) return false;
@@ -55,21 +58,24 @@ export function updateGuest(id: string, patch: Partial<Guest>) {
 }
 
 export function updateGuests(ids: string[], patch: Partial<Guest>) {
-  commit('Edit guests', (d) => {
+  commit('Editar convidados', (d) => {
     for (const id of ids) if (d.guests[id]) Object.assign(d.guests[id], patch);
   });
 }
 
 export function removeGuests(ids: string[]) {
   if (!ids.length) return;
-  const label = ids.length === 1 ? fullName(getDoc().guests[ids[0]]) : `${ids.length} guests`;
-  commit('Delete guests', (d) => deleteGuests(d, ids));
-  toast.info(`Removed ${label}.`, { label: 'Undo', run: () => import('./planStore').then((m) => m.undo()) });
+  const label = ids.length === 1 ? fullName(getDoc().guests[ids[0]]) : `${ids.length} convidados`;
+  commit('Excluir convidados', (d) => deleteGuests(d, ids));
+  toast.info(`Removido: ${label}.`, {
+    label: 'Desfazer',
+    run: () => import('./planStore').then((m) => m.undo()),
+  });
 }
 
 export function linkHousehold(ids: string[]) {
   if (ids.length < 2) return;
-  commit('Link household', (d) => {
+  commit('Ligar família', (d) => {
     const existing = ids.map((id) => d.guests[id]?.partyId).find(Boolean);
     const pid = existing ?? uid();
     for (const id of ids) if (d.guests[id]) d.guests[id].partyId = pid;
@@ -77,7 +83,7 @@ export function linkHousehold(ids: string[]) {
 }
 
 export function unlinkHousehold(id: string) {
-  commit('Unlink household', (d) => {
+  commit('Desligar família', (d) => {
     const g = d.guests[id];
     if (!g?.partyId) return false;
     const pid = g.partyId;
@@ -88,12 +94,12 @@ export function unlinkHousehold(id: string) {
 }
 
 export function addPlusOne(hostId: string) {
-  commit('Add plus-one', (d) => {
+  commit('Adicionar acompanhante', (d) => {
     const host = d.guests[hostId];
     if (!host) return false;
     if (!host.partyId) host.partyId = uid();
     const g = makeGuest({
-      firstName: 'Guest of',
+      firstName: PLUS_ONE,
       lastName: fullName(host),
       groupId: host.groupId,
       partyId: host.partyId,
@@ -120,16 +126,16 @@ export function seatGuests(
   }
   const locked = ids.filter((id) => doc.guests[id]?.locked && doc.guests[id].tableId !== tableId);
   if (locked.length) {
-    toast.warn(`${fullName(doc.guests[locked[0]])} is locked. Unlock them to move.`);
+    toast.warn(`${fullName(doc.guests[locked[0]])} está com o lugar travado. Destrave para mover.`);
     return false;
   }
   if (doc.tables[tableId]?.locked) {
-    toast.warn(`${doc.tables[tableId].name} is locked.`);
+    toast.warn(`${doc.tables[tableId].name} está travada.`);
     return false;
   }
   const declined = ids.filter((id) => doc.guests[id]?.rsvp === 'declined');
   let reason = '';
-  const ok = commit(ids.length > 1 ? 'Seat household' : 'Seat guest', (d) => {
+  const ok = commit(ids.length > 1 ? 'Sentar família' : 'Sentar convidado', (d) => {
     const r = assignGuests(d, ids, tableId, seat);
     if (!r.ok) {
       reason = r.reason;
@@ -141,20 +147,20 @@ export function seatGuests(
     if (reason) toast.warn(reason);
     return false;
   }
-  if (declined.length) toast.info(`Note: ${fullName(doc.guests[declined[0]])} has declined.`);
+  if (declined.length) toast.info(`Atenção: ${fullName(doc.guests[declined[0]])} disse que não vai.`);
   return true;
 }
 
 export function unseatGuests(ids: string[]) {
   const doc = getDoc();
   const movable = ids.filter((id) => !doc.guests[id]?.locked);
-  if (movable.length < ids.length) toast.warn('Locked guests stay in their seats.');
+  if (movable.length < ids.length) toast.warn('Convidados travados continuam no lugar.');
   if (!movable.length) return;
-  commit('Unseat', (d) => unassignGuests(d, movable));
+  commit('Tirar da mesa', (d) => unassignGuests(d, movable));
 }
 
 export function clearSeating(tableIds?: string[]) {
-  commit('Clear seats', (d) => {
+  commit('Esvaziar mesa', (d) => {
     for (const g of Object.values(d.guests)) {
       if (g.locked || !g.tableId) continue;
       if (d.tables[g.tableId]?.locked) continue;
@@ -166,7 +172,7 @@ export function clearSeating(tableIds?: string[]) {
 }
 
 export function applyAssignments(assignments: Record<string, { tableId: string; seat: number } | null>) {
-  commit('Auto-seat', (d) => {
+  commit('Distribuição automática', (d) => {
     for (const [id, a] of Object.entries(assignments)) {
       const g = d.guests[id];
       if (!g || g.locked) continue;
@@ -179,16 +185,9 @@ export function applyAssignments(assignments: Record<string, { tableId: string; 
 // ---------- tables
 export function addTable(shape: TableShape, x: number, y: number): string {
   const doc = getDoc();
-  const name =
-    shape === 'head'
-      ? 'Head table'
-      : shape === 'sweetheart'
-        ? 'Sweetheart table'
-        : `Table ${nextTableNumber(doc)}`;
-  const t = makeTable(shape, x, y, name);
-  commit('Add table', (d) => {
+  const t = makeTable(shape, x, y, `Mesa ${nextTableNumber(doc)}`);
+  commit('Adicionar mesa', (d) => {
     d.tables[t.id] = t;
-    touchLayout(d);
   });
   useUi.getState().set({ selection: [t.id] });
   return t.id;
@@ -196,20 +195,19 @@ export function addTable(shape: TableShape, x: number, y: number): string {
 
 export function updateTable(id: string, patch: Partial<Table>) {
   commit(
-    'Edit table',
+    'Editar mesa',
     (d) => {
       const t = d.tables[id];
       if (!t) return false;
       Object.assign(t, patch);
       if (patch.capacity != null) compactTable(d, id);
-      touchLayout(d);
     },
     `table:${id}`,
   );
 }
 
 export function moveItems(moves: { id: string; x: number; y: number; x2?: number; y2?: number }[]) {
-  commit('Move', (d) => {
+  commit('Mover', (d) => {
     for (const m of moves) {
       const t = d.tables[m.id];
       if (t) {
@@ -225,13 +223,12 @@ export function moveItems(moves: { id: string; x: number; y: number; x2?: number
         if (m.y2 != null) e.y2 = m.y2;
       }
     }
-    touchLayout(d);
   });
 }
 
 export function duplicateItems(ids: string[]) {
   const newIds: string[] = [];
-  commit('Duplicate', (d) => {
+  commit('Duplicar', (d) => {
     let n = nextTableNumber(d);
     for (const id of ids) {
       const t = d.tables[id];
@@ -242,7 +239,7 @@ export function duplicateItems(ids: string[]) {
           x: t.x + 60,
           y: t.y + 60,
           locked: false,
-          name: /\d+\s*$/.test(t.name) ? t.name.replace(/\d+\s*$/, String(n++)) : `${t.name} copy`,
+          name: /\d+\s*$/.test(t.name) ? t.name.replace(/\d+\s*$/, String(n++)) : `${t.name} (cópia)`,
         };
         d.tables[c.id] = c;
         newIds.push(c.id);
@@ -256,7 +253,6 @@ export function duplicateItems(ids: string[]) {
         newIds.push(c.id);
       }
     }
-    touchLayout(d);
   });
   useUi.getState().set({ selection: newIds });
 }
@@ -265,31 +261,22 @@ export function deleteItems(ids: string[]) {
   if (!ids.length) return;
   const doc = getDoc();
   const seated = Object.values(doc.guests).filter((g) => g.tableId && ids.includes(g.tableId)).length;
-  commit('Delete', (d) => {
+  commit('Excluir', (d) => {
     deleteTables(
       d,
       ids.filter((id) => d.tables[id]),
     );
     for (const id of ids) delete d.elements[id];
-    touchLayout(d);
   });
   useUi.getState().set({ selection: [] });
-  toast.info(seated ? `Deleted. ${seated} guest(s) moved back to the unseated list.` : 'Deleted.', {
-    label: 'Undo',
+  toast.info(seated ? `Excluído. ${seated} convidado(s) voltaram para a lista dos sem mesa.` : 'Excluído.', {
+    label: 'Desfazer',
     run: () => import('./planStore').then((m) => m.undo()),
   });
 }
 
-export function clearSampleLayout() {
-  commit('Clear layout', (d) => {
-    deleteTables(d, Object.keys(d.tables));
-    d.elements = {};
-    d.settings.sampleLayout = false;
-  });
-}
-
 export function setLocked(ids: string[], locked: boolean) {
-  commit(locked ? 'Lock' : 'Unlock', (d) => {
+  commit(locked ? 'Travar' : 'Destravar', (d) => {
     for (const id of ids) {
       if (d.tables[id]) d.tables[id].locked = locked;
       if (d.guests[id]) d.guests[id].locked = locked;
@@ -305,27 +292,25 @@ export function addElement(
   over: Partial<FloorElement> = {},
 ): string {
   const e = makeElement(kind, x, y, over);
-  commit(`Add ${kind}`, (d) => {
+  commit(`Adicionar ${ELEMENT_DEFAULTS[kind].label.toLowerCase()}`, (d) => {
     d.elements[e.id] = e;
-    touchLayout(d);
   });
   return e.id;
 }
 
 export function addSegments(kind: ElementKind, segs: { x: number; y: number; x2: number; y2: number }[]) {
   if (!isSegment(kind) || !segs.length) return;
-  commit(segs.length > 1 ? `Add ${segs.length} walls` : 'Add wall', (d) => {
+  commit(segs.length > 1 ? `Adicionar ${segs.length} paredes` : 'Adicionar parede', (d) => {
     for (const s of segs) {
       const e = makeElement(kind, 0, 0, s);
       d.elements[e.id] = e;
     }
-    touchLayout(d);
   });
 }
 
 export function updateElement(id: string, patch: Partial<FloorElement>) {
   commit(
-    'Edit element',
+    'Editar item',
     (d) => {
       const e = d.elements[id];
       if (!e) return false;
@@ -338,7 +323,7 @@ export function updateElement(id: string, patch: Partial<FloorElement>) {
 // ---------- groups & rules
 export function addGroup(name: string): string {
   const id = uid();
-  commit('Add group', (d) => {
+  commit('Adicionar formando', (d) => {
     const g: Group = { id, name, color: nextGroupColor(Object.values(d.groups).map((x) => x.color)) };
     d.groups[id] = g;
   });
@@ -347,7 +332,7 @@ export function addGroup(name: string): string {
 
 export function updateGroup(id: string, patch: Partial<Group>) {
   commit(
-    'Edit group',
+    'Editar formando',
     (d) => {
       if (d.groups[id]) Object.assign(d.groups[id], patch);
     },
@@ -356,7 +341,7 @@ export function updateGroup(id: string, patch: Partial<Group>) {
 }
 
 export function deleteGroup(id: string) {
-  commit('Delete group', (d) => {
+  commit('Excluir formando', (d) => {
     delete d.groups[id];
     for (const g of Object.values(d.guests)) if (g.groupId === id) g.groupId = null;
   });
@@ -364,7 +349,7 @@ export function deleteGroup(id: string) {
 
 export function addRule(r: Omit<Rule, 'id'>): string | null {
   if (r.a === r.b) {
-    toast.warn('Pick two different guests.');
+    toast.warn('Escolha dois convidados diferentes.');
     return null;
   }
   const doc = getDoc();
@@ -372,7 +357,7 @@ export function addRule(r: Omit<Rule, 'id'>): string | null {
     (x) => ((x.a === r.a && x.b === r.b) || (x.a === r.b && x.b === r.a)) && x.kind === r.kind,
   );
   if (dup) {
-    commit('Edit rule', (d) => {
+    commit('Editar regra', (d) => {
       d.rules[dup.id].scope = r.scope;
     });
     return dup.id;
@@ -381,7 +366,7 @@ export function addRule(r: Omit<Rule, 'id'>): string | null {
     (x) => ((x.a === r.a && x.b === r.b) || (x.a === r.b && x.b === r.a)) && x.kind !== r.kind,
   );
   const id = uid();
-  commit('Add rule', (d) => {
+  commit('Adicionar regra', (d) => {
     if (opposite) delete d.rules[opposite.id];
     d.rules[id] = { ...r, id };
   });
@@ -389,32 +374,31 @@ export function addRule(r: Omit<Rule, 'id'>): string | null {
 }
 
 export function deleteRule(id: string) {
-  commit('Delete rule', (d) => {
+  commit('Excluir regra', (d) => {
     delete d.rules[id];
   });
 }
 
 export function renamePlan(name: string) {
-  commit('Rename plan', (d) => {
-    d.name = name.slice(0, 120) || 'Our wedding';
+  commit('Renomear plano', (d) => {
+    d.name = name.slice(0, 120) || 'Nossa formatura';
   });
 }
 
 export function updateSettings(patch: Partial<PlanDoc['settings']>) {
-  commit('Settings', (d) => {
+  commit('Configurações', (d) => {
     Object.assign(d.settings, patch);
   });
 }
 
 export function setBackdrop(b: PlanDoc['backdrop']) {
-  commit(b ? 'Floor plan image' : 'Remove floor plan image', (d) => {
+  commit(b ? 'Imagem do salão' : 'Remover imagem do salão', (d) => {
     d.backdrop = b;
-    touchLayout(d);
   });
 }
 
 export function updateBackdrop(patch: Partial<NonNullable<PlanDoc['backdrop']>>) {
-  commit('Floor plan image', (d) => {
+  commit('Imagem do salão', (d) => {
     if (d.backdrop) Object.assign(d.backdrop, patch);
   });
 }

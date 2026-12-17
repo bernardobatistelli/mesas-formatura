@@ -18,6 +18,9 @@ function MinimapImpl({ doc, size }: { doc: PlanDoc; size: { w: number; h: number
   const bh = b.h + pad * 2;
   const s = Math.min(W / bw, H / bh);
   const view = { x: -vp.x / vp.zoom, y: -vp.y / vp.zoom, w: size.w / vp.zoom, h: size.h / vp.zoom };
+  // everything already on screen: the map would only cover the last tables
+  if (b.x >= view.x && b.y >= view.y && b.x + b.w <= view.x + view.w && b.y + b.h <= view.y + view.h)
+    return null;
   const go = (e: React.PointerEvent) => {
     const r = ref.current!.getBoundingClientRect();
     const wx = (e.clientX - r.left - (W - bw * s) / 2) / s + bx;
@@ -31,7 +34,7 @@ function MinimapImpl({ doc, size }: { doc: PlanDoc; size: { w: number; h: number
       width={W}
       height={H}
       className="pointer-events-auto hidden cursor-pointer rounded-xl border border-line bg-surface/95 shadow-soft md:block"
-      aria-label="Minimap: click to move the view"
+      aria-label="Minimapa: clique para mover a visão"
       role="img"
       onPointerDown={(e) => {
         (e.target as Element).setPointerCapture(e.pointerId);

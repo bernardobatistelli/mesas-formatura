@@ -5,9 +5,10 @@ import type { PlanDoc } from '../model/types';
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 export function normalizeDoc(input: unknown): PlanDoc {
-  if (!isObj(input)) throw new Error('This file is not a seating plan backup.');
+  if (!isObj(input)) throw new Error('Este arquivo não é um backup do plano de mesas.');
   const raw = isObj(input.doc) ? input.doc : input; // accept {doc: …} wrappers
-  if (!isObj(raw.guests) && !isObj(raw.tables)) throw new Error('This file is not a seating plan backup.');
+  if (!isObj(raw.guests) && !isObj(raw.tables))
+    throw new Error('Este arquivo não é um backup do plano de mesas.');
   const base = emptyDoc();
   const doc: PlanDoc = {
     ...base,
@@ -29,11 +30,7 @@ export function normalizeDoc(input: unknown): PlanDoc {
     g.id = id;
     g.firstName = String(g.firstName ?? '');
     g.lastName = String(g.lastName ?? '');
-    g.dietary = Array.isArray(g.dietary) ? g.dietary.map(String) : [];
-    g.access = Array.isArray(g.access) ? g.access.map(String) : [];
     g.notes = String(g.notes ?? '');
-    if (g.meal != null && typeof g.meal !== 'string') g.meal = String(g.meal);
-    if (!g.meal) delete g.meal;
     g.rsvp = g.rsvp === 'attending' || g.rsvp === 'declined' ? g.rsvp : 'pending';
     g.groupId = g.groupId && doc.groups[g.groupId] ? g.groupId : null;
     g.partyId = g.partyId ?? null;

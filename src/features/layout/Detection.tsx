@@ -44,7 +44,7 @@ export function useDetection() {
     const b = usePlan.getState().doc?.backdrop;
     const url = useSession.getState().backdropUrl;
     if (!b || !url) {
-      toast.warn('Upload a floor plan image first.');
+      toast.warn('Envie a planta do salão primeiro.');
       return;
     }
     setBusy(true);
@@ -60,11 +60,10 @@ export function useDetection() {
         y2: b.y + s.y2 * k,
         on: true,
       }));
-      if (!out.length)
-        toast.info('No clear walls found. Use the Wall tool to trace them — it snaps to corners.');
+      if (!out.length) toast.info('Nenhuma parede clara encontrada. Desenhe com a ferramenta Parede.');
       setSegments(out.length ? out : null);
     } catch {
-      toast.error('Wall detection failed on this image. You can still trace walls by hand.');
+      toast.error('Não deu para detectar paredes nessa imagem. Dá para desenhar à mão.');
     } finally {
       setBusy(false);
     }
@@ -79,7 +78,7 @@ export function useDetection() {
     if (!segments) return;
     const chosen = segments.filter((s) => s.on).map((s) => ({ x: s.x1, y: s.y1, x2: s.x2, y2: s.y2 }));
     addSegments('wall', chosen);
-    toast.success(`Added ${chosen.length} walls. Drag their ends to fine-tune.`);
+    toast.success(`${chosen.length} paredes adicionadas. Arraste as pontas para ajustar.`);
     setSegments(null);
   }, [segments]);
 
@@ -98,7 +97,7 @@ export function DetectionOverlay({ state }: { state: ReturnType<typeof useDetect
           className="cursor-pointer"
           role="checkbox"
           aria-checked={s.on}
-          aria-label={`Suggested wall ${i + 1}`}
+          aria-label={`Parede sugerida ${i + 1}`}
         >
           <line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke="transparent" strokeWidth={24 / z} />
           <line

@@ -76,6 +76,7 @@ export function Canvas({ mode, doc, readOnly, overlay, onToolClick }: CanvasProp
   const armed = useUi((s) => s.armed);
   const dropTarget = useUi((s) => s.dropTarget);
   const focusGuestId = useUi((s) => s.focusGuestId);
+  const focusGroup = useUi((s) => (mode === 'seating' ? s.focusGroupId : null));
   const centerOn = useUi((s) => s.centerOn);
   const planId = usePlan((s) => s.planId);
   const backdropUrl = useSession((s) => s.backdropUrl);
@@ -439,11 +440,7 @@ export function Canvas({ mode, doc, readOnly, overlay, onToolClick }: CanvasProp
         let w = Math.max(40, snapTo(Math.abs(local.x) * 2, step));
         let h = Math.max(30, snapTo(Math.abs(local.y) * 2, step));
         const t = doc.tables[g.id];
-        if (
-          (t && (t.shape === 'round' || t.shape === 'square')) ||
-          (!t && doc.elements[g.id]?.kind === 'cake')
-        )
-          w = h = Math.max(w, h);
+        if (t && (t.shape === 'round' || t.shape === 'square')) w = h = Math.max(w, h);
         if (t?.shape === 'round') w = h = Math.max(60, Math.hypot(local.x, local.y) * 2);
         if (t) {
           w = Math.min(w, 1500);
@@ -551,7 +548,7 @@ export function Canvas({ mode, doc, readOnly, overlay, onToolClick }: CanvasProp
         if (ui.armed.length && editable) handleTap({ kind: 'seat', tableId, seat, guestId: null });
         else if (guestId && editable) {
           ui.set({ armed: [guestId], focusGuestId: guestId });
-          toast.info(`Picked up ${fullName(doc.guests[guestId])}. Choose a seat and press Enter.`);
+          toast.info(`${fullName(doc.guests[guestId])} selecionado. Escolha um lugar e aperte Enter.`);
         } else handleTap({ kind: 'seat', tableId, seat, guestId });
       } else if (tableEl) {
         const id = tableEl.getAttribute('data-item')!;
@@ -659,7 +656,7 @@ export function Canvas({ mode, doc, readOnly, overlay, onToolClick }: CanvasProp
         className="absolute inset-0 h-full w-full touch-none select-none"
         style={{ cursor }}
         role="application"
-        aria-label={`${mode === 'seating' ? 'Seating' : 'Floor plan'} canvas. Tab to a table, use arrow keys to move between seats and Enter to seat the selected guest.`}
+        aria-label={`Mapa ${mode === 'seating' ? 'das mesas' : 'do salão'}. Use Tab para ir até uma mesa, as setas para trocar de lugar e Enter para sentar o convidado escolhido.`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -721,7 +718,7 @@ export function Canvas({ mode, doc, readOnly, overlay, onToolClick }: CanvasProp
               armed={armedTables.has(t.id)}
               zoom={lz}
               showNames={doc.settings.showNames}
-              dimmed={false}
+              focusGroup={focusGroup}
             />
           ))}
 
@@ -779,7 +776,7 @@ export function Canvas({ mode, doc, readOnly, overlay, onToolClick }: CanvasProp
                 className="cursor-grab fill-surface stroke-accent"
                 strokeWidth={2.5 / z}
               >
-                <title>Rotate (hold Alt for free rotation)</title>
+                <title>Girar (segure Alt para girar livre)</title>
               </circle>
               <rect
                 data-handle="resize"
@@ -792,7 +789,7 @@ export function Canvas({ mode, doc, readOnly, overlay, onToolClick }: CanvasProp
                 className="cursor-nwse-resize fill-accent stroke-surface"
                 strokeWidth={2 / z}
               >
-                <title>Resize</title>
+                <title>Redimensionar</title>
               </rect>
             </g>
           )}
@@ -891,7 +888,7 @@ export function Canvas({ mode, doc, readOnly, overlay, onToolClick }: CanvasProp
         <div className="pointer-events-auto flex items-center rounded-xl border border-line bg-surface/95 shadow-soft">
           <button
             className="icon-btn h-11 w-11"
-            aria-label="Zoom out"
+            aria-label="Afastar"
             onClick={() => setVp(zoomAt(vp, 1 / 1.25, size.w / 2, size.h / 2))}
           >
             <Minus size={16} />
@@ -899,22 +896,22 @@ export function Canvas({ mode, doc, readOnly, overlay, onToolClick }: CanvasProp
           <button
             className="min-w-[3.5rem] text-xs font-medium text-muted"
             onClick={() => setVp(zoomAt(vp, 1 / vp.zoom, size.w / 2, size.h / 2))}
-            title="Reset to 100%"
-            aria-label="Reset zoom"
+            title="Voltar para 100%"
+            aria-label="Zoom em 100%"
           >
             {Math.round(vp.zoom * 100)}%
           </button>
           <button
             className="icon-btn h-11 w-11"
-            aria-label="Zoom in"
+            aria-label="Aproximar"
             onClick={() => setVp(zoomAt(vp, 1.25, size.w / 2, size.h / 2))}
           >
             <Plus size={16} />
           </button>
           <button
             className="icon-btn h-11 w-11 border-l border-line"
-            aria-label="Fit everything in view"
-            title="Fit to screen (0)"
+            aria-label="Mostrar tudo"
+            title="Ajustar à tela (0)"
             onClick={() => setVp(fitViewport(contentBounds(doc), size.w, size.h))}
           >
             <Maximize size={16} />

@@ -26,9 +26,6 @@ export function seatPositions(t: Pick<Table, 'shape' | 'w' | 'h'>, count: number
         return { x, y, angle: (Math.atan2(-y, -x) * 180) / Math.PI };
       });
     }
-    case 'head':
-    case 'sweetheart':
-      return along(-t.w / 2, t.w / 2, -t.h / 2 - GAP, n, 90);
     case 'square': {
       const counts = [0, 0, 0, 0];
       for (let i = 0; i < n; i++) counts[i % 4]++;

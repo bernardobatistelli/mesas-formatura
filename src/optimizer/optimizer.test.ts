@@ -33,7 +33,7 @@ function applyTo(doc: PlanDoc, res: ReturnType<typeof run>) {
 }
 
 describe('optimizer', () => {
-  it('seats the demo wedding with no hard-rule violations and no double-booking', () => {
+  it('seats the example plan with no hard-rule violations and no double-booking', () => {
     const doc = buildDemoDoc();
     const res = run(doc);
     const next = applyTo(doc, res);
@@ -57,10 +57,10 @@ describe('optimizer', () => {
   it('never moves locked guests or uses locked tables', () => {
     const doc = buildDemoDoc();
     const tables = Object.values(doc.tables);
-    const lockedTable = tables.find((t) => t.name === 'Table 1')!;
+    const lockedTable = tables.find((t) => t.name === 'Mesa 1')!;
     lockedTable.locked = true;
     const someone = Object.values(doc.guests).find((g) => !g.tableId && g.rsvp === 'attending')!;
-    Object.assign(someone, { tableId: tables.find((t) => t.name === 'Table 5')!.id, seat: 3, locked: true });
+    Object.assign(someone, { tableId: tables.find((t) => t.name === 'Mesa 5')!.id, seat: 3, locked: true });
     const res = run(doc);
     expect(res.assignments[someone.id]).toBeUndefined(); // fixed guests aren't part of the output
     expect(Object.values(res.assignments).some((a) => a?.tableId === lockedTable.id)).toBe(false);
@@ -108,7 +108,7 @@ describe('optimizer', () => {
     }
     const res = run(doc);
     expect(res.stats.unplaced).toBe(1);
-    expect(res.issues.join(' ')).toMatch(/need 1 more seat/);
+    expect(res.issues.join(' ')).toMatch(/Lugares faltando: 1\./);
   });
 
   it('respects must-not-sit-together when feasible', () => {

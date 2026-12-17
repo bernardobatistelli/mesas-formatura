@@ -22,8 +22,8 @@ export function RulesDialog({ open, onClose }: { open: boolean; onClose: () => v
       open={open}
       onClose={onClose}
       size="lg"
-      title="Seating rules"
-      description="Tell the planner who must — or must not — sit together. Broken rules show in red."
+      title="Regras"
+      description="Diga quem tem que sentar junto e quem não pode. Regras quebradas aparecem em vermelho."
       testId="rules-dialog"
     >
       <div className="rounded-xl border border-line bg-sunken/50 p-3">
@@ -32,18 +32,18 @@ export function RulesDialog({ open, onClose }: { open: boolean; onClose: () => v
             value={a}
             onChange={setA}
             exclude={b ? [b] : []}
-            placeholder="First guest…"
-            label="First guest"
+            placeholder="Primeiro convidado…"
+            label="Primeiro convidado"
           />
           <div className="flex items-center justify-center">
             <Segmented
-              label="Rule type"
+              label="Tipo de regra"
               size="sm"
               value={kind}
               onChange={setKind}
               options={[
-                { value: 'together', label: 'sits with' },
-                { value: 'apart', label: 'not with' },
+                { value: 'together', label: 'senta com' },
+                { value: 'apart', label: 'longe de' },
               ]}
             />
           </div>
@@ -51,25 +51,25 @@ export function RulesDialog({ open, onClose }: { open: boolean; onClose: () => v
             value={b}
             onChange={setB}
             exclude={a ? [a] : []}
-            placeholder="Second guest…"
-            label="Second guest"
+            placeholder="Segundo convidado…"
+            label="Segundo convidado"
           />
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <Segmented
-            label="Rule scope"
+            label="Alcance da regra"
             size="sm"
             value={scope}
             onChange={setScope}
             options={[
-              { value: 'table', label: 'Same table', title: 'Applies to sitting at the same table' },
+              { value: 'table', label: 'Mesma mesa', title: 'Vale para a mesma mesa' },
               {
                 value: 'nearby',
-                label: 'Nearby tables',
+                label: 'Mesas próximas',
                 title:
                   kind === 'apart'
-                    ? 'Not at the same or a neighbouring table'
-                    : 'Same or a neighbouring table is fine',
+                    ? 'Nem na mesma mesa nem em mesa vizinha'
+                    : 'Pode ser na mesma mesa ou em mesa vizinha',
               },
             ]}
           />
@@ -83,14 +83,14 @@ export function RulesDialog({ open, onClose }: { open: boolean; onClose: () => v
               setB(null);
             }}
           >
-            <Plus size={16} /> Add rule
+            <Plus size={16} /> Adicionar regra
           </button>
         </div>
       </div>
 
       {rules.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted">
-          No rules yet. Add the ones that matter — exes, feuding relatives, inseparable friends.
+          Nenhuma regra ainda. Adicione só as que importam.
         </p>
       ) : (
         <ul className="mt-4 divide-y divide-line">
@@ -103,19 +103,22 @@ export function RulesDialog({ open, onClose }: { open: boolean; onClose: () => v
                 <span
                   className={`chip ${r.kind === 'together' ? 'bg-sage/15 text-sage' : 'bg-danger-soft text-danger'}`}
                 >
-                  {r.kind === 'together' ? 'Together' : 'Apart'}
+                  {r.kind === 'together' ? 'Juntos' : 'Separados'}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <strong>{ga ? fullName(ga) : '?'}</strong> {r.kind === 'together' ? 'with' : 'not with'}{' '}
+                  <strong>{ga ? fullName(ga) : '?'}</strong> {r.kind === 'together' ? 'com' : 'longe de'}{' '}
                   <strong>{gb ? fullName(gb) : '?'}</strong>
-                  <span className="text-muted"> · {r.scope === 'table' ? 'same table' : 'nearby'}</span>
+                  <span className="text-muted">
+                    {' '}
+                    · {r.scope === 'table' ? 'mesma mesa' : 'mesas próximas'}
+                  </span>
                   {r.note && <span className="block text-xs text-muted">{r.note}</span>}
                 </span>
-                {broken && <span className="chip bg-danger text-white">! Broken</span>}
+                {broken && <span className="chip bg-danger text-white">! Quebrada</span>}
                 <button
                   className="icon-btn h-9 w-9 text-muted hover:text-danger"
                   onClick={() => deleteRule(r.id)}
-                  aria-label="Delete rule"
+                  aria-label="Excluir regra"
                 >
                   <Trash2 size={15} />
                 </button>

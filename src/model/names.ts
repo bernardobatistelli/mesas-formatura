@@ -1,7 +1,13 @@
 import type { Guest } from './types';
 
+export const UNNAMED = 'Convidado sem nome';
+
+/** Placeholder plus-ones are stored as "Acompanhante de" + the host's full name. */
+export const PLUS_ONE = 'Acompanhante de';
+export const isPlusOne = (g: Pick<Guest, 'firstName'>) => g.firstName === PLUS_ONE;
+
 export const fullName = (g: Pick<Guest, 'firstName' | 'lastName'>) =>
-  [g.firstName, g.lastName].filter(Boolean).join(' ').trim() || 'Unnamed guest';
+  [g.firstName, g.lastName].filter(Boolean).join(' ').trim() || UNNAMED;
 
 export function initials(g: Pick<Guest, 'firstName' | 'lastName'>): string {
   const f = g.firstName.trim()[0] ?? '';
@@ -9,14 +15,17 @@ export function initials(g: Pick<Guest, 'firstName' | 'lastName'>): string {
   return (f + l).toUpperCase() || '?';
 }
 
-export const nameKey = (g: Pick<Guest, 'firstName' | 'lastName'>) =>
-  fullName(g)
+/** Lower-case, accent-free text. Normalise both the names and what people type, so "João" finds "Joao". */
+export const searchKey = (s: string) =>
+  s
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9 ]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+export const nameKey = (g: Pick<Guest, 'firstName' | 'lastName'>) => searchKey(fullName(g));
 
 /** Split "Smith, John" or "John Q. Smith" into first/last. */
 export function splitName(full: string): { firstName: string; lastName: string } {
@@ -35,6 +44,9 @@ export function splitName(full: string): { firstName: string; lastName: string }
     'de',
     'der',
     'da',
+    'das',
+    'do',
+    'dos',
     'del',
     'di',
     'la',
@@ -47,18 +59,4 @@ export function splitName(full: string): { firstName: string; lastName: string }
   let i = parts.length - 1;
   while (i > 1 && particles.has(parts[i - 1].toLowerCase())) i--;
   return { firstName: parts.slice(0, i).join(' '), lastName: parts.slice(i).join(' ') };
-}
-
-export function dietaryAbbrev(d: string): string {
-  const k = d.toLowerCase();
-  if (k.includes('vegan')) return 'VG';
-  if (k.includes('veget')) return 'V';
-  if (k.includes('gluten') || k.includes('celiac') || k.includes('coeliac')) return 'GF';
-  if (k.includes('nut')) return 'N';
-  if (k.includes('dairy') || k.includes('lactose')) return 'DF';
-  if (k.includes('kosher')) return 'K';
-  if (k.includes('halal')) return 'H';
-  if (k.includes('shellfish') || k.includes('fish') || k.includes('pesc')) return 'F';
-  if (k.includes('child') || k.includes('kid')) return 'C';
-  return d.slice(0, 2).toUpperCase();
 }

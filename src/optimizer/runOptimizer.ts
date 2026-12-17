@@ -53,7 +53,7 @@ export function runOptimizer(
       }
     };
     worker.onerror = (e) => {
-      reject(new Error(e.message || 'Optimizer failed'));
+      reject(new Error(e.message || 'A distribuição falhou'));
       worker?.terminate();
     };
     worker.postMessage(input);

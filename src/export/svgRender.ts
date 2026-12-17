@@ -1,5 +1,5 @@
 // Standalone SVG rendering of the plan with explicit colours (for SVG/PNG/PDF export; independent of app CSS).
-import { NEUTRAL_SEAT } from '../lib/colors';
+import { inkOn, NEUTRAL_SEAT } from '../lib/colors';
 import { ELEMENT_DEFAULTS, isSegment } from '../model/factory';
 import { initials } from '../model/names';
 import { CHAIR_R, seatPositions } from '../model/seats';
@@ -67,7 +67,7 @@ export function renderPlanSvg(
       const fill =
         e.kind === 'danceFloor'
           ? '#f1ece4'
-          : e.kind === 'bar' || e.kind === 'buffet' || e.kind === 'cake' || e.kind === 'gifts'
+          : e.kind === 'bar' || e.kind === 'buffet'
             ? '#f4e8df'
             : e.kind === 'label'
               ? 'none'
@@ -75,9 +75,7 @@ export function renderPlanSvg(
       const stroke = e.kind === 'label' ? 'none' : '#b8ab9b';
       out.push(`<g transform="translate(${f(e.x)} ${f(e.y)}) rotate(${e.rotation})">`);
       out.push(
-        e.kind === 'cake'
-          ? `<ellipse rx="${f(e.w / 2)}" ry="${f(e.h / 2)}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`
-          : `<rect x="${f(-e.w / 2)}" y="${f(-e.h / 2)}" width="${f(e.w)}" height="${f(e.h)}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`,
+        `<rect x="${f(-e.w / 2)}" y="${f(-e.h / 2)}" width="${f(e.w)}" height="${f(e.h)}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`,
       );
       const fs = Math.max(14, Math.min(30, Math.min(e.w, e.h) / 3.2));
       out.push(
@@ -112,7 +110,7 @@ export function renderPlanSvg(
       );
       if (g) {
         out.push(
-          `<text transform="rotate(${-t.rotation})" text-anchor="middle" dy="0.35em" font-size="15" font-weight="bold" fill="#2a2520">${esc(initials(g))}</text>`,
+          `<text transform="rotate(${-t.rotation})" text-anchor="middle" dy="0.35em" font-size="15" font-weight="bold" fill="${inkOn(color)}">${esc(initials(g))}</text>`,
         );
         if (opts.names) {
           const len = Math.hypot(s.x, s.y) || 1;

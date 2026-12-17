@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Clock, Eye, FileUp, Pencil, Sparkles, Trash2, Users } from 'lucide-react';
 import { Spinner } from '../components/ui';
+import { GROUP_COLORS } from '../lib/colors';
 import type { PlanDoc } from '../model/types';
 import { navigate } from '../lib/router';
 import { useTheme } from '../lib/theme';
@@ -12,11 +13,10 @@ import { createPlan } from '../persistence/session';
 import { toast } from '../store/toastStore';
 
 export function Hero() {
-  const seats = Array.from({ length: 10 }, (_, i) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 10;
+  const seats = Array.from({ length: 8 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 8;
     return { x: 100 + 70 * Math.cos(a), y: 100 + 70 * Math.sin(a), i };
   });
-  const colors = ['#E8B4A6', '#A9C5B4', '#B7C4E0', '#E6CF9C', '#CDB4DB'];
   return (
     <svg viewBox="0 0 200 200" className="h-48 w-48 sm:h-56 sm:w-56" aria-hidden>
       <circle cx="100" cy="100" r="46" className="fill-surface stroke-line" strokeWidth="2" />
@@ -28,10 +28,10 @@ export function Hero() {
         fontSize="16"
         fontWeight="600"
       >
-        Table 1
+        Mesa 1
       </text>
       <text x="100" y="114" textAnchor="middle" className="fill-muted" fontSize="10">
-        8 / 10
+        6 / 8
       </text>
       {seats.map((s) => (
         <circle
@@ -39,9 +39,9 @@ export function Hero() {
           cx={s.x}
           cy={s.y}
           r="13"
-          fill={s.i < 8 ? colors[s.i % colors.length] : 'none'}
-          className={s.i < 8 ? '' : 'stroke-line'}
-          strokeDasharray={s.i < 8 ? undefined : '3 3'}
+          fill={s.i < 6 ? GROUP_COLORS[s.i] : 'none'}
+          className={s.i < 6 ? '' : 'stroke-line'}
+          strokeDasharray={s.i < 6 ? undefined : '3 3'}
           strokeWidth="2"
         />
       ))}
@@ -74,13 +74,13 @@ function CloudStatus() {
   if (check.state === 'checking')
     return (
       <p className="mb-8 text-sm text-muted" role="status">
-        Checking cloud storage…
+        Verificando a nuvem…
       </p>
     );
   if (check.state === 'ok')
     return (
       <p className="mb-8 flex items-center gap-2 text-sm text-ok" role="status" data-testid="cloud-ok">
-        <Check size={14} /> Cloud storage connected — plans are saved online and can be shared.
+        <Check size={14} /> Nuvem conectada: os planos ficam salvos online e podem ser compartilhados.
       </p>
     );
   return (
@@ -89,9 +89,9 @@ function CloudStatus() {
       role="alert"
       data-testid="cloud-fail"
     >
-      <strong>Cloud storage isn’t working.</strong> {check.message}
+      <strong>A nuvem não está funcionando.</strong> {check.message}
       {check.detail && <div className="mt-1 break-words font-mono text-xs opacity-80">{check.detail}</div>}
-      <div className="mt-1 text-xs opacity-80">Plans made now are still saved on this device.</div>
+      <div className="mt-1 text-xs opacity-80">Planos criados agora ficam salvos neste aparelho.</div>
     </div>
   );
 }
@@ -109,8 +109,8 @@ export function Home() {
     } catch (e) {
       const msg =
         e instanceof BackendError && (e.code === 'network' || e.code === 'unavailable')
-          ? 'We couldn’t reach the server to create your plan. Check your connection and try again.'
-          : `Couldn’t create the plan: ${(e as Error).message}`;
+          ? 'Não foi possível falar com o servidor. Confira a internet e tente de novo.'
+          : `Não deu para criar o plano: ${(e as Error).message}`;
       toast.error(msg);
     } finally {
       setBusy(null);
@@ -122,7 +122,7 @@ export function Home() {
       const doc = normalizeDoc(JSON.parse(await f.text()));
       await start('new', doc);
     } catch (e) {
-      toast.error((e as Error).message || 'That file could not be read.');
+      toast.error((e as Error).message || 'Não foi possível ler esse arquivo.');
     }
   };
 
@@ -131,10 +131,10 @@ export function Home() {
       <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
         <div className="flex items-center gap-2">
           <img src="./favicon.svg" alt="" className="h-7 w-7" />
-          <span className="font-display text-xl font-semibold">Seating Plan</span>
+          <span className="font-display text-xl font-semibold">Mesas da formatura</span>
         </div>
         <button className="btn-ghost" onClick={toggleTheme} aria-pressed={dark}>
-          {dark ? 'Light mode' : 'Dark mode'}
+          {dark ? 'Modo claro' : 'Modo escuro'}
         </button>
       </header>
 
@@ -142,13 +142,13 @@ export function Home() {
         <section className="grid items-center gap-8 py-8 sm:grid-cols-[1fr_auto] sm:py-14">
           <div>
             <h1 className="font-display text-5xl font-semibold leading-[1.05] sm:text-6xl">
-              Seat everyone you love,
+              Cada formando,
               <br />
-              <span className="italic text-accent">beautifully.</span>
+              <span className="italic text-accent">cada mesa.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-muted">
-              Import your guest list, arrange the room, then drag guests to their seats. Share one link with
-              family — no accounts, no installs.
+              Veja em que mesa está cada convidado de cada formando, arraste para mudar e compartilhe o link
+              com a turma.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <button
@@ -157,7 +157,7 @@ export function Home() {
                 disabled={!!busy}
                 data-testid="create-plan"
               >
-                {busy === 'new' ? <Spinner /> : <Pencil size={18} />} Start a new plan
+                {busy === 'new' ? <Spinner /> : <Pencil size={18} />} Criar plano
               </button>
               <button
                 className="btn-secondary h-12 px-5 text-base"
@@ -165,14 +165,14 @@ export function Home() {
                 disabled={!!busy}
                 data-testid="load-demo"
               >
-                {busy === 'demo' ? <Spinner /> : <Sparkles size={18} />} Try the demo wedding
+                {busy === 'demo' ? <Spinner /> : <Sparkles size={18} />} Ver um exemplo
               </button>
             </div>
             <button
               className="mt-4 inline-flex items-center gap-1.5 text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
               onClick={() => fileRef.current?.click()}
             >
-              <FileUp size={14} /> Restore from a JSON backup
+              <FileUp size={14} /> Abrir um backup
             </button>
             <input
               ref={fileRef}
@@ -198,8 +198,7 @@ export function Home() {
             className="mb-8 rounded-xl border border-line bg-sunken px-4 py-3 text-sm text-muted"
             role="note"
           >
-            <strong className="text-ink">Local mode.</strong> Plans are saved in this browser only. To share
-            links across devices, connect a free Supabase project (see the README).
+            <strong className="text-ink">Modo local.</strong> Os planos ficam salvos só neste navegador.
           </div>
         )}
 
@@ -209,7 +208,7 @@ export function Home() {
               id="recent-h"
               className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted"
             >
-              <Clock size={14} /> Your recent plans
+              <Clock size={14} /> Planos recentes
             </h2>
             <ul className="grid gap-3 sm:grid-cols-2">
               {recent.map((r) => (
@@ -224,13 +223,13 @@ export function Home() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{r.name}</div>
                       <div className="flex items-center gap-2 text-xs text-muted">
-                        <span>{r.role === 'edit' ? 'Can edit' : 'View only'}</span>·
+                        <span>{r.role === 'edit' ? 'Pode editar' : 'Só ver'}</span>·
                         {r.guests != null && (
                           <span className="inline-flex items-center gap-1">
                             <Users size={11} /> {r.guests}
                           </span>
                         )}
-                        <span>· {new Date(r.openedAt).toLocaleDateString()}</span>
+                        <span>· {new Date(r.openedAt).toLocaleDateString('pt-BR')}</span>
                       </div>
                     </div>
                     <ArrowRight
@@ -240,8 +239,8 @@ export function Home() {
                   </button>
                   <button
                     className="icon-btn text-muted"
-                    aria-label={`Remove ${r.name} from recent plans`}
-                    title="Remove from this list (the plan itself is not deleted)"
+                    aria-label={`Tirar ${r.name} dos recentes`}
+                    title="Tirar desta lista (o plano não é excluído)"
                     onClick={() => {
                       forgetPlan(r.token);
                       setRecent(getRecent());
@@ -254,23 +253,6 @@ export function Home() {
             </ul>
           </section>
         )}
-
-        <section className="mt-14 grid gap-6 text-sm sm:grid-cols-4">
-          {[
-            ['1 · Guests', 'Drop in a CSV or paste from a spreadsheet. Columns are matched for you.'],
-            ['2 · Layout', 'Add tables, trace your venue’s floor plan, preview it in 3D.'],
-            [
-              '3 · Seating',
-              'Drag guests to seats, set who sits together or apart, or auto-seat in one click.',
-            ],
-            ['4 · Export', 'Print charts, place cards and “find your seat” lists. Share a link.'],
-          ].map(([t, d]) => (
-            <div key={t}>
-              <div className="font-display text-xl font-semibold">{t}</div>
-              <p className="mt-1 text-muted">{d}</p>
-            </div>
-          ))}
-        </section>
       </main>
     </div>
   );

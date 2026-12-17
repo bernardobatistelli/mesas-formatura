@@ -10,19 +10,14 @@ export interface Guest {
   /** Guests sharing a partyId form a household / plus-one unit that moves together. */
   partyId: string | null;
   rsvp: Rsvp;
-  dietary: string[];
-  /** Accessibility needs, e.g. "wheelchair", "hearing". */
-  access: string[];
   notes: string;
-  /** Meal choice from RSVPs, e.g. "Short rib". */
-  meal?: string;
-  isChild?: boolean;
   tableId: string | null;
   /** Seat index around the table. Index >= capacity means overflow. */
   seat: number | null;
   locked: boolean;
 }
 
+/** A group is one graduate ("formando"): every guest belongs to at most one. */
 export interface Group {
   id: string;
   name: string;
@@ -31,7 +26,7 @@ export interface Group {
   mix?: boolean;
 }
 
-export type TableShape = 'round' | 'rect' | 'square' | 'oval' | 'head' | 'sweetheart';
+export type TableShape = 'round' | 'rect' | 'square' | 'oval';
 
 export interface Table {
   id: string;
@@ -71,8 +66,6 @@ export type ElementKind =
   | 'dj'
   | 'photoBooth'
   | 'entrance'
-  | 'cake'
-  | 'gifts'
   | 'label';
 
 export interface FloorElement {
@@ -114,8 +107,6 @@ export interface PlanSettings {
   /** Show guest first names instead of initials on chairs (when zoomed in). */
   showNames: boolean;
   includePending: boolean;
-  /** True while the auto-generated starter layout is untouched by the user. */
-  sampleLayout?: boolean;
 }
 
 export interface PlanDoc {

@@ -72,9 +72,9 @@ function move(x: number, y: number) {
     const doc = getDoc();
     const label =
       t === 'unseat'
-        ? '→ unseat'
+        ? '→ tirar da mesa'
         : t
-          ? `→ ${doc.tables[t.tableId]?.name ?? ''}${t.seat != null ? `, seat ${t.seat + 1}` : ''}`
+          ? `→ ${doc.tables[t.tableId]?.name ?? ''}${t.seat != null ? `, lugar ${t.seat + 1}` : ''}`
           : '';
     (active.ghost.querySelector('.ghost-target') as HTMLElement).textContent = label;
   }

@@ -19,7 +19,7 @@ export function CopyField({ label, value, testId }: { label: string; value: stri
       ta.remove();
     }
     setCopied(true);
-    toast.success('Link copied');
+    toast.success('Link copiado');
     setTimeout(() => setCopied(false), 1500);
   };
   return (
@@ -33,7 +33,7 @@ export function CopyField({ label, value, testId }: { label: string; value: stri
         data-testid={testId}
       />
       <button className="btn-secondary shrink-0" onClick={copy}>
-        {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copied' : 'Copy'}
+        {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copiado' : 'Copiar'}
       </button>
     </div>
   );
@@ -62,7 +62,7 @@ export function QrCode({ text, size = 168 }: { text: string; size?: number }) {
       className="shrink-0 rounded-xl border border-line bg-white p-2 [&>svg]:h-full [&>svg]:w-full"
       style={{ width: size, height: size }}
       role="img"
-      aria-label="QR code for the link"
+      aria-label="QR code do link"
       dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
     />
   );
@@ -81,27 +81,26 @@ export function SharePanel() {
         <div className="flex gap-2 rounded-lg bg-accent-soft px-3 py-2 text-sm" role="note">
           <ShieldAlert size={16} className="mt-0.5 shrink-0 text-accent" />
           <span>
-            Local mode: these links only work in this browser. Connect Supabase (see README) to share across
-            devices — or export a JSON backup to move the plan.
+            Modo local: estes links só funcionam neste navegador. Para compartilhar, é preciso ligar a nuvem.
           </span>
         </div>
       )}
       {editUrl && (
         <div>
           <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
-            <Pencil size={14} className="text-accent" /> Edit link
-            <span className="font-normal text-muted">— anyone with this can change the plan</span>
+            <Pencil size={14} className="text-accent" /> Link de edição
+            <span className="font-normal text-muted">(quem tiver pode mudar tudo)</span>
           </div>
-          <CopyField label="Edit link" value={editUrl} testId="edit-link" />
+          <CopyField label="Link de edição" value={editUrl} testId="edit-link" />
         </div>
       )}
       {viewUrl && (
         <div>
           <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
-            <Eye size={14} className="text-sage" /> View-only link
-            <span className="font-normal text-muted">— safe to send to family and guests</span>
+            <Eye size={14} className="text-sage" /> Link para ver
+            <span className="font-normal text-muted">(não dá para mudar nada)</span>
           </div>
-          <CopyField label="View-only link" value={viewUrl} testId="view-link" />
+          <CopyField label="Link para ver" value={viewUrl} testId="view-link" />
         </div>
       )}
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
@@ -109,20 +108,19 @@ export function SharePanel() {
         <div className="space-y-2 text-sm text-muted">
           {editUrl && viewUrl && (
             <Segmented
-              label="QR code link"
+              label="Link do QR code"
               size="sm"
               value={qrFor}
               onChange={setQrFor}
               options={[
-                { value: 'view', label: 'View link' },
-                { value: 'edit', label: 'Edit link' },
+                { value: 'view', label: 'Ver' },
+                { value: 'edit', label: 'Editar' },
               ]}
             />
           )}
-          <p>Scan to open on a phone. Print the view-only QR at the venue so guests can find their seat.</p>
+          <p>Aponte a câmera do celular para abrir.</p>
           <p className="text-xs">
-            Keep the edit link private. Links can’t be revoked yet — make a new plan from a backup if one
-            leaks.
+            Os links não podem ser cancelados. Se um vazar, abra um backup para criar um plano novo.
           </p>
         </div>
       </div>
@@ -135,8 +133,8 @@ export function ShareDialog({ open, onClose }: { open: boolean; onClose: () => v
     <Dialog
       open={open}
       onClose={onClose}
-      title="Share this plan"
-      description="No accounts needed — the link is the key."
+      title="Compartilhar este plano"
+      description="Não precisa de conta: basta o link."
       testId="share-dialog"
     >
       <SharePanel />

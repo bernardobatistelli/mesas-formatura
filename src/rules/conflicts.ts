@@ -39,7 +39,7 @@ export function detectConflicts(doc: Pick<PlanDoc, 'guests' | 'tables' | 'rules'
 
   const list: Conflict[] = [];
   const { guests, tables } = doc;
-  const name = (id: string) => (guests[id] ? fullName(guests[id]) : 'Unknown');
+  const name = (id: string) => (guests[id] ? fullName(guests[id]) : 'Desconhecido');
 
   // capacity
   const perTable = new Map<string, string[]>();
@@ -57,7 +57,7 @@ export function detectConflicts(doc: Pick<PlanDoc, 'guests' | 'tables' | 'rules'
         id: `cap:${tid}`,
         kind: 'overCapacity',
         severity: 'error',
-        message: `${t.name} is over capacity (${ids.length}/${t.capacity}).`,
+        message: `${t.name} passou do limite (${ids.length}/${t.capacity}).`,
         guestIds: over,
         tableIds: [tid],
       });
@@ -75,15 +75,15 @@ export function detectConflicts(doc: Pick<PlanDoc, 'guests' | 'tables' | 'rules'
     if (r.kind === 'together') violated = r.scope === 'table' ? !same : !near;
     else violated = r.scope === 'table' ? same : near;
     if (violated) {
-      const where = r.scope === 'table' ? 'at the same table' : 'near each other';
+      const where = r.scope === 'table' ? 'na mesma mesa' : 'perto um do outro';
       list.push({
         id: `rule:${r.id}`,
         kind: r.kind,
         severity: 'error',
         message:
           r.kind === 'together'
-            ? `${name(r.a)} and ${name(r.b)} should sit ${where}.`
-            : `${name(r.a)} and ${name(r.b)} must not sit ${where}.`,
+            ? `${name(r.a)} e ${name(r.b)} deveriam sentar ${where}.`
+            : `${name(r.a)} e ${name(r.b)} não podem sentar ${where}.`,
         guestIds: [r.a, r.b],
         tableIds: [...new Set([a.tableId, b.tableId])],
       });
@@ -107,7 +107,7 @@ export function detectConflicts(doc: Pick<PlanDoc, 'guests' | 'tables' | 'rules'
         id: `party:${pid}`,
         kind: 'partySplit',
         severity: 'warning',
-        message: `${ids.map(name).join(' & ')} are a household but sit at different tables.`,
+        message: `${ids.map(name).join(', ')} são da mesma família, mas estão em mesas diferentes.`,
         guestIds: ids,
         tableIds: [...seatedTables],
       });
@@ -120,7 +120,7 @@ export function detectConflicts(doc: Pick<PlanDoc, 'guests' | 'tables' | 'rules'
         id: `declined:${g.id}`,
         kind: 'declinedSeated',
         severity: 'warning',
-        message: `${name(g.id)} declined but still has a seat.`,
+        message: `${name(g.id)} disse que não vai, mas ainda tem lugar.`,
         guestIds: [g.id],
         tableIds: [g.tableId],
       });

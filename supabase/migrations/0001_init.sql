@@ -161,7 +161,7 @@ begin
 
   -- automatic snapshot at most every 10 minutes of active editing
   if r.last_snapshot_at is null or r.last_snapshot_at < now() - interval '10 minutes' then
-    insert into public.plan_snapshots(plan_id, version, label, doc) values (r.id, r.version + 1, 'Autosave', p_doc);
+    insert into public.plan_snapshots(plan_id, version, label, doc) values (r.id, r.version + 1, 'Automática', p_doc);
     update public.plans set last_snapshot_at = now() where id = r.id;
     perform public._prune_snapshots(r.id);
   end if;
@@ -180,7 +180,7 @@ begin
   select * into r from public.plans where edit_token_hash = public._token_hash(p_edit_token);
   if not found then raise exception 'forbidden' using errcode = '42501'; end if;
   insert into public.plan_snapshots(plan_id, version, label, doc)
-  values (r.id, r.version, left(coalesce(p_label, 'Saved version'), 120), r.doc)
+  values (r.id, r.version, left(coalesce(p_label, 'Salva à mão'), 120), r.doc)
   returning id into v_id;
   perform public._prune_snapshots(r.id);
   return jsonb_build_object('id', v_id);

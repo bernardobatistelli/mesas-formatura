@@ -1,6 +1,6 @@
 // Opening / creating plans: glue between backend, drafts, sync engine and the stores.
 import { navigate } from '../lib/router';
-import { addSampleLayout, emptyDoc } from '../model/factory';
+import { addStarterTables, emptyDoc } from '../model/factory';
 import type { PlanDoc, Role } from '../model/types';
 import { loadDoc } from '../store/planStore';
 import { BackendError } from './backend';
@@ -29,7 +29,7 @@ export async function createPlan(opts: { demo?: boolean; doc?: PlanDoc } = {}): 
   else if (opts.demo) doc = (await import('../model/demo')).buildDemoDoc();
   else {
     doc = emptyDoc();
-    addSampleLayout(doc);
+    addStarterTables(doc);
   }
   const created = await backend.createPlan(doc);
   rememberPlan({
@@ -74,7 +74,7 @@ export async function openPlan(token: string): Promise<OpenedPlan> {
       if (draft.baseVersion === remote.version) doc = draft.doc;
       else {
         doc = merge3(draft.baseDoc, draft.doc, remoteDoc).doc;
-        notice = 'Your offline edits were merged with newer changes.';
+        notice = 'O que você editou sem conexão foi juntado com as mudanças mais novas.';
       }
     }
   } catch (e) {
@@ -87,8 +87,8 @@ export async function openPlan(token: string): Promise<OpenedPlan> {
       const offline = err.code === 'network' || err.code === 'unavailable';
       status = offline ? 'offline' : 'error';
       notice = offline
-        ? 'You’re offline. Showing the copy saved on this device; edits will sync when you reconnect.'
-        : `Cloud storage isn’t working (${err.detail ?? err.message}). Showing the copy saved on this device.`;
+        ? 'Você está sem conexão. Esta é a cópia salva neste aparelho; as mudanças sincronizam quando a internet voltar.'
+        : `A nuvem não está funcionando (${err.detail ?? err.message}). Esta é a cópia salva neste aparelho.`;
       useSync.getState().set({ message: notice });
     } else {
       // A plan made while the app was in local mode isn't in the cloud database: say so instead of "not found".
@@ -99,6 +99,7 @@ export async function openPlan(token: string): Promise<OpenedPlan> {
 
   loadDoc(doc, meta.role, meta.planId);
   const engine = new SyncEngine(backend, token, meta.planId, meta.role, base, meta.viewToken);
+  getSyncEngine()?.stop(); // another openPlan may have finished while this one was loading
   setSyncEngine(engine);
   engine.start(status);
   rememberPlan({

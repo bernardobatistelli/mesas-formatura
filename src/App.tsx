@@ -13,7 +13,7 @@ export function App() {
     <>
       {route.name === 'home' && <Home />}
       {route.name === 'plan' && (
-        <Suspense fallback={<FullPageSpinner label="Opening plan…" />}>
+        <Suspense fallback={<FullPageSpinner label="Abrindo o plano…" />}>
           <PlanPage key={route.token} token={route.token} />
         </Suspense>
       )}

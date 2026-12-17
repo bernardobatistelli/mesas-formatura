@@ -38,6 +38,7 @@ export default function PlanPage({ token }: { token: string }) {
           tab: p.role === 'view' ? 'seating' : empty ? 'guests' : 'seating',
           selection: [],
           armed: [],
+          focusGroupId: null,
         });
         if (p.notice) toast.info(p.notice);
         setState({ kind: 'ready' });
@@ -48,32 +49,32 @@ export default function PlanPage({ token }: { token: string }) {
         if (err?.code === 'not_found' && err.detail === 'local-only')
           setState({
             kind: 'error',
-            title: 'This plan only exists in this browser',
+            title: 'Este plano só existe neste navegador',
             message:
-              'It was created before cloud saving was turned on, so it was never uploaded. Open the plan in the browser where you made it, download a backup from Export → Backup, then use “Restore from a JSON backup” on the start page — that creates a cloud copy with share links.',
+              'Ele foi criado antes de a nuvem ser ligada e nunca foi enviado. Abra o plano no navegador onde foi feito, baixe um backup em Exportar e depois use “Abrir um backup” na página inicial para criar a cópia na nuvem.',
           });
         else if (err?.code === 'config')
           setState({
             kind: 'error',
-            title: 'Cloud storage isn’t working',
+            title: 'A nuvem não está funcionando',
             message: `${err.message}${err.detail ? ` (${err.detail})` : ''}`,
           });
         else if (err?.code === 'not_found')
           setState({
             kind: 'error',
-            title: 'We couldn’t find that plan',
+            title: 'Não encontramos esse plano',
             message: cloudConfigured()
-              ? 'The link may be mistyped, incomplete, or the plan was removed. Ask whoever shared it for a fresh link.'
-              : 'This app is running in local mode, so plans only exist in the browser they were made in. Open the link in that browser, or ask for a JSON backup.',
+              ? 'O link pode estar incompleto ou o plano foi removido. Peça o link de novo para quem compartilhou.'
+              : 'O app está em modo local: cada plano só existe no navegador onde foi feito. Abra o link naquele navegador ou peça um backup.',
           });
         else if (err?.code === 'network' || err?.code === 'unavailable')
           setState({
             kind: 'error',
-            title: 'Can’t reach the server',
+            title: 'Não foi possível falar com o servidor',
             message:
-              'You seem to be offline (or the service is down) and this plan hasn’t been opened on this device before. Try again in a moment.',
+              'Parece que você está sem internet (ou o serviço caiu) e este plano nunca foi aberto neste aparelho. Tente de novo daqui a pouco.',
           });
-        else setState({ kind: 'error', title: 'Something went wrong', message: (e as Error).message });
+        else setState({ kind: 'error', title: 'Algo deu errado', message: (e as Error).message });
       });
     return () => {
       cancelled = true;
@@ -90,11 +91,11 @@ export default function PlanPage({ token }: { token: string }) {
       if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         const label = e.shiftKey ? redo() : undo();
-        if (label) toast.info(`${e.shiftKey ? 'Redid' : 'Undid'}: ${label}`);
+        if (label) toast.info(`${e.shiftKey ? 'Refeito' : 'Desfeito'}: ${label}`);
       } else if (mod && e.key.toLowerCase() === 'y') {
         e.preventDefault();
         const label = redo();
-        if (label) toast.info(`Redid: ${label}`);
+        if (label) toast.info(`Refeito: ${label}`);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -102,7 +103,7 @@ export default function PlanPage({ token }: { token: string }) {
   }, []);
 
   if (state.kind === 'error') return <NotFound title={state.title} message={state.message} />;
-  if (state.kind === 'loading' || !hasDoc) return <FullPageSpinner label="Opening plan…" />;
+  if (state.kind === 'loading' || !hasDoc) return <FullPageSpinner label="Abrindo o plano…" />;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -111,7 +112,7 @@ export default function PlanPage({ token }: { token: string }) {
       <main className="relative min-h-0 flex-1" id="main">
         {tab === 'guests' && <GuestsTab />}
         {tab === 'seating' && <SeatingTab />}
-        <Suspense fallback={<FullPageSpinner label="Loading…" />}>
+        <Suspense fallback={<FullPageSpinner label="Carregando…" />}>
           {tab === 'layout' && <LayoutTab />}
           {tab === 'export' && <ExportTab />}
         </Suspense>

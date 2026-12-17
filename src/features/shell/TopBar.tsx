@@ -22,28 +22,28 @@ import { cx } from '../../components/ui';
 import { navigate } from '../../lib/router';
 import { useTheme } from '../../lib/theme';
 import { useSync } from '../../persistence/sync';
-import { renamePlan, updateSettings } from '../../store/actions';
+import { renamePlan } from '../../store/actions';
 import { redo, undo, usePlan } from '../../store/planStore';
 import { useUi, type Tab } from '../../store/uiStore';
 import { ShareDialog } from './ShareDialog';
 import { HistoryDialog } from './HistoryDialog';
 
 const TABS: { id: Tab; label: string; icon: typeof Users; edit?: boolean }[] = [
-  { id: 'guests', label: 'Guests', icon: Users, edit: true },
-  { id: 'layout', label: 'Layout', icon: LayoutGrid, edit: true },
-  { id: 'seating', label: 'Seating', icon: Armchair },
-  { id: 'export', label: 'Export', icon: Download },
+  { id: 'guests', label: 'Convidados', icon: Users, edit: true },
+  { id: 'layout', label: 'Salão', icon: LayoutGrid, edit: true },
+  { id: 'seating', label: 'Mesas', icon: Armchair },
+  { id: 'export', label: 'Exportar', icon: Download },
 ];
 
 export function SaveStatus() {
   const { status, lastSavedAt, peers } = useSync();
   const map = {
-    saved: { icon: <Check size={14} />, text: 'Saved', cls: 'text-ok' },
-    pending: { icon: <Loader2 size={14} className="opacity-60" />, text: 'Unsaved', cls: 'text-muted' },
-    saving: { icon: <Loader2 size={14} className="animate-spin" />, text: 'Saving…', cls: 'text-muted' },
-    offline: { icon: <CloudOff size={14} />, text: 'Offline', cls: 'text-warn' },
-    error: { icon: <AlertCircle size={14} />, text: 'Not saved', cls: 'text-danger' },
-    readonly: { icon: <Eye size={14} />, text: 'View only', cls: 'text-muted' },
+    saved: { icon: <Check size={14} />, text: 'Salvo', cls: 'text-ok' },
+    pending: { icon: <Loader2 size={14} className="opacity-60" />, text: 'Não salvo', cls: 'text-muted' },
+    saving: { icon: <Loader2 size={14} className="animate-spin" />, text: 'Salvando…', cls: 'text-muted' },
+    offline: { icon: <CloudOff size={14} />, text: 'Sem conexão', cls: 'text-warn' },
+    error: { icon: <AlertCircle size={14} />, text: 'Erro ao salvar', cls: 'text-danger' },
+    readonly: { icon: <Eye size={14} />, text: 'Só visualização', cls: 'text-muted' },
   }[status];
   return (
     <div
@@ -52,16 +52,16 @@ export function SaveStatus() {
       aria-live="polite"
       data-testid="save-status"
       data-status={status}
-      title={lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleTimeString()}` : undefined}
+      title={lastSavedAt ? `Salvo às ${new Date(lastSavedAt).toLocaleTimeString('pt-BR')}` : undefined}
     >
       {map.icon}
       <span className="hidden sm:inline">{map.text}</span>
       {peers > 1 && (
         <span
           className="ml-1 rounded-full bg-sage/15 px-1.5 py-0.5 text-[10px] text-sage"
-          title="People with this plan open"
+          title="Pessoas com este plano aberto"
         >
-          {peers} here
+          {peers} online
         </span>
       )}
     </div>
@@ -79,7 +79,7 @@ function PlanName() {
       <button
         className="max-w-[40vw] truncate rounded-md px-1.5 py-1 text-left font-display text-xl font-semibold hover:bg-sunken sm:max-w-[16rem]"
         onClick={() => canEdit && setEditing(true)}
-        title={canEdit ? 'Rename plan' : name}
+        title={canEdit ? 'Renomear plano' : name}
         disabled={!canEdit}
       >
         {name}
@@ -94,7 +94,7 @@ function PlanName() {
       autoFocus
       className="input h-9 max-w-[16rem] font-display text-lg"
       value={val}
-      aria-label="Plan name"
+      aria-label="Nome do plano"
       onChange={(e) => setVal(e.target.value)}
       onBlur={done}
       onKeyDown={(e) => {
@@ -116,7 +116,6 @@ export function TopBar() {
   const totalGuests = usePlan((s) => Object.keys(s.doc!.guests).length);
   const totalTables = usePlan((s) => Object.keys(s.doc!.tables).length);
   const counts = { total: totalGuests, tables: totalTables };
-  const units = usePlan((s) => s.doc!.settings.units);
   const [share, setShare] = useState(false);
   const [history, setHistory] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -142,11 +141,11 @@ export function TopBar() {
   return (
     <header className="z-30 border-b border-line bg-surface/95 backdrop-blur">
       <div className="flex h-14 items-center gap-2 px-2 sm:px-3">
-        <button className="icon-btn shrink-0" onClick={() => navigate('/')} aria-label="All plans">
+        <button className="icon-btn shrink-0" onClick={() => navigate('/')} aria-label="Todos os planos">
           <img src="./favicon.svg" alt="" className="h-7 w-7" />
         </button>
         <PlanName />
-        <nav aria-label="Steps" className="mx-auto hidden md:block">
+        <nav aria-label="Etapas" className="mx-auto hidden md:block">
           <TabList tabs={tabs} tab={tab} />
         </nav>
         <div className="ml-auto flex items-center gap-1">
@@ -157,8 +156,8 @@ export function TopBar() {
                 className="icon-btn hidden sm:inline-flex"
                 onClick={() => undo()}
                 disabled={!canUndo}
-                aria-label="Undo"
-                title="Undo (Ctrl+Z)"
+                aria-label="Desfazer"
+                title="Desfazer (Ctrl+Z)"
               >
                 <Undo2 size={18} />
               </button>
@@ -166,8 +165,8 @@ export function TopBar() {
                 className="icon-btn hidden sm:inline-flex"
                 onClick={() => redo()}
                 disabled={!canRedo}
-                aria-label="Redo"
-                title="Redo (Ctrl+Shift+Z)"
+                aria-label="Refazer"
+                title="Refazer (Ctrl+Shift+Z)"
               >
                 <Redo2 size={18} />
               </button>
@@ -178,12 +177,12 @@ export function TopBar() {
             onClick={() => setShare(true)}
             data-testid="share-btn"
           >
-            <Share2 size={16} /> <span className="hidden sm:inline">Share</span>
+            <Share2 size={16} /> <span className="hidden sm:inline">Compartilhar</span>
           </button>
           <div className="relative" ref={menuRef}>
             <button
               className="icon-btn"
-              aria-label="More"
+              aria-label="Mais"
               aria-expanded={menu}
               onClick={() => setMenu((m) => !m)}
             >
@@ -202,7 +201,7 @@ export function TopBar() {
                       disabled={!canUndo}
                       className="sm:hidden"
                     >
-                      Undo
+                      Desfazer
                     </MenuItem>
                     <MenuItem
                       icon={<Redo2 size={16} />}
@@ -210,38 +209,28 @@ export function TopBar() {
                       disabled={!canRedo}
                       className="sm:hidden"
                     >
-                      Redo
+                      Refazer
                     </MenuItem>
                     <MenuItem icon={<History size={16} />} onClick={() => (setHistory(true), setMenu(false))}>
-                      Version history
-                    </MenuItem>
-                    <MenuItem
-                      icon={
-                        <span className="w-4 text-center text-xs font-bold">
-                          {units === 'ft' ? 'ft' : 'm'}
-                        </span>
-                      }
-                      onClick={() => updateSettings({ units: units === 'ft' ? 'm' : 'ft' })}
-                    >
-                      Units: {units === 'ft' ? 'feet' : 'metres'} (switch)
+                      Versões anteriores
                     </MenuItem>
                   </>
                 )}
                 <MenuItem icon={dark ? <Sun size={16} /> : <Moon size={16} />} onClick={toggleTheme}>
-                  {dark ? 'Light mode' : 'Dark mode'}
+                  {dark ? 'Modo claro' : 'Modo escuro'}
                 </MenuItem>
                 <MenuItem icon={<Home size={16} />} onClick={() => navigate('/')}>
-                  All plans
+                  Todos os planos
                 </MenuItem>
                 <div className="mt-1 border-t border-line px-3 py-2 text-xs text-muted">
-                  {counts.total} guests · {counts.tables} tables
+                  {counts.total} convidados · {counts.tables} mesas
                 </div>
               </div>
             )}
           </div>
         </div>
       </div>
-      <nav aria-label="Steps" className="border-t border-line px-2 py-1.5 md:hidden">
+      <nav aria-label="Etapas" className="border-t border-line px-2 py-1.5 md:hidden">
         <TabList tabs={tabs} tab={tab} compact />
       </nav>
       <ShareDialog open={share} onClose={() => setShare(false)} />

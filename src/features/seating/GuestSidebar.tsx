@@ -1,8 +1,8 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, GripVertical, Link2, Lock, Search, Users } from 'lucide-react';
 import { cx } from '../../components/ui';
-import { NEUTRAL_SEAT } from '../../lib/colors';
-import { fullName, nameKey } from '../../model/names';
+import { inkOn, NEUTRAL_SEAT } from '../../lib/colors';
+import { fullName, isPlusOne, nameKey, searchKey } from '../../model/names';
 import { isSeatable, planIndex } from '../../model/selectors';
 import type { Guest, Group, PlanDoc, Table } from '../../model/types';
 import { usePlan } from '../../store/planStore';
@@ -50,7 +50,7 @@ const GuestRow = memo(function GuestRow({
         data-testid="sidebar-guest"
         data-guest-id={g.id}
         aria-pressed={editable ? armed : undefined}
-        aria-label={`${fullName(g)}${table ? `, seated at ${table.name}` : ', not seated'}${group ? `, ${group.name}` : ''}${g.dietary.length ? `, ${g.dietary.join(', ')}` : ''}${editable ? '. Press Enter to pick up, then choose a seat.' : ''}`}
+        aria-label={`${fullName(g)}${table ? `, na ${table.name}` : ', sem mesa'}${group ? `, ${group.name}` : ''}${editable ? '. Aperte Enter para escolher e depois selecione um lugar.' : ''}`}
         onPointerDown={(e) => {
           if (!editable) return;
           guestPointerDown(e, { guestIds: [g.id], label: fullName(g), withParty: false }, () => arm([g.id]));
@@ -78,8 +78,11 @@ const GuestRow = memo(function GuestRow({
           />
         )}
         <span
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-[#2a2520]"
-          style={{ background: group?.color ?? NEUTRAL_SEAT }}
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold"
+          style={{
+            background: group?.color ?? NEUTRAL_SEAT,
+            color: inkOn(group?.color ?? NEUTRAL_SEAT),
+          }}
           aria-hidden
         >
           {(g.firstName[0] ?? '') + (g.lastName[0] ?? '')}
@@ -87,29 +90,13 @@ const GuestRow = memo(function GuestRow({
         <span className="min-w-0 flex-1 truncate">
           {fullName(g)}
           {g.rsvp === 'pending' && (
-            <span className={cx('ml-1 text-xs', armed ? 'opacity-80' : 'text-muted')}>(awaiting)</span>
+            <span className={cx('ml-1 text-xs', armed ? 'opacity-80' : 'text-muted')}>(aguardando)</span>
           )}
         </span>
         {g.locked && <Lock size={12} aria-hidden className="shrink-0 opacity-60" />}
-        {g.dietary.length > 0 && (
-          <span
-            className={cx('chip shrink-0 px-1.5 text-[10px]', armed ? 'bg-white/20' : 'bg-sage/15 text-sage')}
-            title={g.dietary.join(', ')}
-          >
-            {g.dietary[0].slice(0, 3)}
-          </span>
-        )}
-        {g.access.length > 0 && (
-          <span
-            className={cx('chip shrink-0 px-1.5 text-[10px]', armed ? 'bg-white/20' : 'bg-ink text-surface')}
-            title={g.access.join(', ')}
-          >
-            A
-          </span>
-        )}
         {table && (
           <span className={cx('shrink-0 text-xs', armed ? 'opacity-80' : 'text-muted')}>
-            {table.name.replace(/^Table /, 'T')}
+            {table.name.replace(/^Mesa /, 'M')}
           </span>
         )}
       </button>
@@ -124,8 +111,8 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
   const dragging = useUi((s) => s.dragging);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>(editable ? 'unseated' : 'all');
-  const [group, setGroup] = useState('all');
-  const [diet, setDiet] = useState('all');
+  // shared with the legend on the map
+  const group = useUi((s) => s.focusGroupId);
   const [open, setOpen] = useState(false);
   const index = planIndex(doc);
   const armedSet = useMemo(() => new Set(armed), [armed]);
@@ -134,24 +121,16 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
     if (mobile && armed.length) setOpen(false);
   }, [mobile, armed]);
 
-  const dietOptions = useMemo(
-    () => [...new Set(Object.values(doc.guests).flatMap((g) => g.dietary))].sort(),
-    [doc.guests],
-  );
-
   const units: Unit[] = useMemo(() => {
-    const k = q.trim().toLowerCase();
+    const k = searchKey(q);
     const match = (g: Guest) =>
       (filter === 'all' || (filter === 'seated' ? !!g.tableId : !g.tableId)) &&
-      (group === 'all' || g.groupId === group) &&
-      (diet === 'all' || g.dietary.includes(diet)) &&
+      (!group || g.groupId === group) &&
       (!k || nameKey(g).includes(k)) &&
       (filter !== 'unseated' || isSeatable(g, doc.settings.includePending));
     const out: Unit[] = [];
     const seen = new Set<string>();
-    const all = Object.values(doc.guests).sort(
-      (a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName),
-    );
+    const all = Object.values(doc.guests).sort((a, b) => fullName(a).localeCompare(fullName(b)));
     for (const g of all) {
       if (seen.has(g.id)) continue;
       if (g.partyId) {
@@ -160,9 +139,7 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
         if (members.length)
           out.push({
             key: g.partyId,
-            members: members.sort(
-              (a, b) => (a.firstName.startsWith('Guest') ? 1 : 0) - (b.firstName.startsWith('Guest') ? 1 : 0),
-            ),
+            members: members.sort((a, b) => Number(isPlusOne(a)) - Number(isPlusOne(b))),
           });
       } else if (match(g)) {
         seen.add(g.id);
@@ -170,16 +147,16 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
       }
     }
     return out;
-  }, [doc.guests, doc.settings.includePending, index.parties, q, filter, group, diet]);
+  }, [doc.guests, doc.settings.includePending, index.parties, q, filter, group]);
 
   const shown = units.reduce((a, u) => a + u.members.length, 0);
   const header = (
     <div className="space-y-2 border-b border-line p-3">
-      <div className="flex items-baseline justify-between">
-        <h2 className="font-display text-xl font-semibold">Guests</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className="font-display text-xl font-semibold">Convidados</h2>
         <span className="text-xs text-muted" data-testid="seat-counts">
-          <strong className="text-ink">{index.seatedCount}</strong> seated ·{' '}
-          <strong className="text-ink">{index.unseatedCount}</strong> to seat ·{' '}
+          <strong className="text-ink">{index.seatedCount}</strong> na mesa ·{' '}
+          <strong className="text-ink">{index.unseatedCount}</strong> sem mesa ·{' '}
           {Object.keys(doc.guests).length} total
         </span>
       </div>
@@ -198,10 +175,10 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
         />
         <input
           className="input pl-9"
-          placeholder={editable ? 'Search guests' : 'Find your name'}
+          placeholder={editable ? 'Buscar convidado' : 'Procure seu nome'}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          aria-label="Search guests"
+          aria-label="Buscar convidado"
           data-testid="sidebar-search"
         />
       </div>
@@ -212,43 +189,30 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
             className={cx(
-              'chip min-h-[32px] border px-3 text-xs capitalize',
+              'chip min-h-[32px] border px-3 text-xs',
               filter === f ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted',
             )}
           >
-            {f === 'unseated' ? 'To seat' : f}
+            {{ unseated: 'Sem mesa', seated: 'Na mesa', all: 'Todos' }[f]}
           </button>
         ))}
         <select
           className="input h-8 min-h-0 w-auto flex-1 py-0 text-xs"
-          value={group}
-          onChange={(e) => setGroup(e.target.value)}
-          aria-label="Filter by group"
+          value={group ?? ''}
+          onChange={(e) => useUi.getState().set({ focusGroupId: e.target.value || null })}
+          aria-label="Filtrar por formando"
         >
-          <option value="all">All groups</option>
+          <option value="">Todos os formandos</option>
           {Object.values(doc.groups).map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}
             </option>
           ))}
         </select>
-        {dietOptions.length > 0 && (
-          <select
-            className="input h-8 min-h-0 w-auto py-0 text-xs"
-            value={diet}
-            onChange={(e) => setDiet(e.target.value)}
-            aria-label="Filter by dietary need"
-          >
-            <option value="all">Any diet</option>
-            {dietOptions.map((d) => (
-              <option key={d}>{d}</option>
-            ))}
-          </select>
-        )}
       </div>
       {editable && !mobile && (
         <p className="text-[11px] leading-snug text-muted">
-          Drag a guest onto a seat or table — or click a guest, then click a seat.
+          Arraste o convidado para uma mesa, ou clique nele e depois na mesa.
         </p>
       )}
     </div>
@@ -261,7 +225,7 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
         dragging && 'bg-accent-soft/30',
       )}
       data-drop="unseat"
-      aria-label="Guest list"
+      aria-label="Lista de convidados"
     >
       {units.map((u) =>
         u.members.length > 1 ? (
@@ -273,14 +237,14 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
                 editable && 'cursor-grab',
                 u.members.every((m) => armedSet.has(m.id)) && 'bg-accent text-accent-ink',
               )}
-              aria-label={`Household of ${u.members.length}: ${u.members.map(fullName).join(', ')}. ${editable ? 'Press Enter to pick up together.' : ''}`}
+              aria-label={`Família de ${u.members.length}: ${u.members.map(fullName).join(', ')}. ${editable ? 'Aperte Enter para mover todos juntos.' : ''}`}
               onPointerDown={(e) =>
                 editable &&
                 guestPointerDown(
                   e,
                   {
                     guestIds: u.members.map((m) => m.id),
-                    label: `${u.members[0].lastName || fullName(u.members[0])} household`,
+                    label: `Família ${u.members[0].lastName || fullName(u.members[0])}`,
                     withParty: false,
                   },
                   () => arm(u.members.map((m) => m.id)),
@@ -289,8 +253,10 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
               onClick={(e) => e.detail === 0 && editable && arm(u.members.map((m) => m.id))}
               onContextMenu={(e) => e.preventDefault()}
             >
-              <Link2 size={13} /> Household · {u.members.length}
-              {editable && <span className="ml-auto text-[10px] font-normal opacity-70">drag together</span>}
+              <Link2 size={13} /> Família · {u.members.length}
+              {editable && (
+                <span className="ml-auto text-[10px] font-normal opacity-70">arrastar juntos</span>
+              )}
             </button>
             <ul>
               {u.members.map((g) => (
@@ -325,10 +291,10 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
           {filter === 'unseated' && !q ? (
             <>
               <Users className="mx-auto mb-2 text-sage" />
-              Everyone has a seat. Lovely.
+              Todo mundo tem mesa.
             </>
           ) : (
-            'No guests match.'
+            'Nenhum convidado encontrado.'
           )}
         </li>
       )}
@@ -352,9 +318,9 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
         >
           <span className="flex items-center gap-2 font-medium">
             <span className="mx-auto mb-1 hidden h-1 w-10 rounded-full bg-line" />
-            <Users size={16} /> Guests
+            <Users size={16} /> Convidados
             <span className="text-xs text-muted">
-              {index.seatedCount} seated · {index.unseatedCount} to seat
+              {index.seatedCount} na mesa · {index.unseatedCount} sem mesa
             </span>
           </span>
           {open ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
@@ -371,7 +337,7 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
   return (
     <aside
       className="flex h-full w-[300px] shrink-0 flex-col border-r border-line bg-surface lg:w-[320px]"
-      aria-label="Guest list"
+      aria-label="Lista de convidados"
     >
       {header}
       {list}

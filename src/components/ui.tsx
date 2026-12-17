@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { inkOn } from '../lib/colors';
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ');
@@ -64,7 +65,7 @@ export function Dialog({
             </h2>
             {description && <p className="mt-1 text-sm text-muted">{description}</p>}
           </div>
-          <button className="icon-btn -mr-2 -mt-1" onClick={onClose} aria-label="Close">
+          <button className="icon-btn -mr-2 -mt-1" onClick={onClose} aria-label="Fechar">
             <X size={18} />
           </button>
         </header>
@@ -175,7 +176,11 @@ export function Kbd({ children }: { children: ReactNode }) {
 
 export function GroupChip({ name, color }: { name: string; color: string }) {
   return (
-    <span className="chip max-w-[11rem] truncate text-[#2a2520]" style={{ background: color }} title={name}>
+    <span
+      className="chip max-w-[11rem] truncate"
+      style={{ background: color, color: inkOn(color) }}
+      title={name}
+    >
       <span className="truncate">{name}</span>
     </span>
   );

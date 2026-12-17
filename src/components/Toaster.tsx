@@ -45,7 +45,7 @@ export function Toaster() {
             <button
               className="rounded p-1 text-muted hover:text-ink"
               onClick={() => dismiss(t.id)}
-              aria-label="Dismiss"
+              aria-label="Dispensar"
             >
               <X size={14} />
             </button>

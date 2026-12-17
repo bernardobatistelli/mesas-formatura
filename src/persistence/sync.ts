@@ -151,7 +151,7 @@ export class SyncEngine {
     if (size > MAX_DOC_BYTES) {
       useSync.getState().set({
         status: 'error',
-        message: 'This plan is too large to save to the cloud. Export a JSON backup.',
+        message: 'Este plano é grande demais para salvar na nuvem. Baixe um backup em Exportar.',
       });
       return;
     }
@@ -170,7 +170,7 @@ export class SyncEngine {
         this.writeDraftNow();
         if (this.isDirty()) this.schedule(SAVE_DEBOUNCE);
       } else {
-        this.applyMerge(res.doc, res.version, 'Merged changes from another editor.');
+        this.applyMerge(res.doc, res.version, 'Juntamos as mudanças de outra pessoa.');
         this.inflight = false;
         await this.flush();
         return;
@@ -180,7 +180,7 @@ export class SyncEngine {
       if (err.detail) console.warn('[sync] save failed:', err.code, err.detail);
       if (err.code === 'forbidden') {
         this.role = 'view';
-        useSync.getState().set({ status: 'readonly', message: 'This link can no longer edit the plan.' });
+        useSync.getState().set({ status: 'readonly', message: 'Este link não pode mais editar o plano.' });
       } else if (err.code === 'too_large') {
         useSync.getState().set({ status: 'error', message: err.message });
       } else {
@@ -193,8 +193,8 @@ export class SyncEngine {
           message: offline
             ? err.code === 'network' && typeof navigator !== 'undefined' && navigator.onLine
               ? `${err.message}${tail}`
-              : 'Offline — changes are kept on this device and will sync.'
-            : `Not saved to the cloud: ${err.message}${tail} Your changes are kept on this device.`,
+              : 'Sem conexão. As mudanças ficam neste aparelho e sincronizam depois.'
+            : `Não salvou na nuvem: ${err.message}${tail} Suas mudanças estão guardadas neste aparelho.`,
         });
         this.schedule(this.retryDelay);
         this.retryDelay = Math.min(30_000, this.retryDelay * 2);
@@ -211,7 +211,9 @@ export class SyncEngine {
     this.baseVersion = version;
     replaceDoc(doc);
     toast.info(
-      bumped.length ? `${notice} ${bumped.length} guest(s) were unseated because a seat was taken.` : notice,
+      bumped.length
+        ? `${notice} ${bumped.length} convidado(s) ficaram sem mesa porque o lugar já tinha sido ocupado.`
+        : notice,
     );
   }
 
@@ -225,12 +227,13 @@ export class SyncEngine {
     try {
       const remote = await this.backend.loadPlan(this.token);
       if (remote.version <= this.baseVersion) return;
-      if (this.isDirty()) this.applyMerge(remote.doc, remote.version, 'Merged changes from another editor.');
+      if (this.isDirty())
+        this.applyMerge(remote.doc, remote.version, 'Juntamos as mudanças de outra pessoa.');
       else {
         this.baseDoc = remote.doc;
         this.baseVersion = remote.version;
         replaceDoc(remote.doc);
-        if (!quiet) toast.info('Updated with changes made elsewhere.');
+        if (!quiet) toast.info('Atualizado com as mudanças de outra pessoa.');
       }
       this.writeDraftNow();
     } catch {

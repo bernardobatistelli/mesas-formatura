@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyDoc, makeGuest, makeTable } from './factory';
 import { assignGuests, compactTable } from './ops';
 import { seatPositions } from './seats';
-import { splitName } from './names';
+import { nameKey, searchKey, splitName } from './names';
 
 describe('assignGuests', () => {
   it('swaps when dropping onto an occupied seat', () => {
@@ -32,6 +32,23 @@ describe('assignGuests', () => {
     const r = assignGuests(d, ['c', 'e'], t.id, null);
     expect(r.ok).toBe(false);
   });
+  it('grows a full table from 8 to 9 seats, never past 9, and leaves smaller tables alone', () => {
+    const d = emptyDoc();
+    const big = makeTable('round', 0, 0, 'Mesa 1');
+    const small = makeTable('round', 0, 0, 'Mesa 2', { capacity: 6 });
+    d.tables[big.id] = big;
+    d.tables[small.id] = small;
+    const ids = Array.from({ length: 17 }, (_, i) => `g${i}`);
+    for (const id of ids) d.guests[id] = makeGuest({ id, firstName: id });
+    expect(assignGuests(d, ids.slice(0, 8), big.id, null).ok).toBe(true);
+    expect(big.capacity).toBe(8);
+    expect(assignGuests(d, [ids[8]], big.id, null).ok).toBe(true);
+    expect(big.capacity).toBe(9);
+    expect(assignGuests(d, [ids[9]], big.id, null)).toEqual({ ok: false, reason: 'Mesa 1 está cheia.' });
+    expect(assignGuests(d, ids.slice(10, 16), small.id, null).ok).toBe(true);
+    expect(assignGuests(d, [ids[16]], small.id, null).ok).toBe(false);
+    expect(small.capacity).toBe(6);
+  });
   it('compacts overflow when capacity shrinks', () => {
     const d = emptyDoc();
     const t = makeTable('round', 0, 0, 'T', { capacity: 4 });
@@ -45,10 +62,17 @@ describe('assignGuests', () => {
 
 describe('seatPositions', () => {
   it('returns one position per seat for every shape', () => {
-    for (const shape of ['round', 'rect', 'square', 'oval', 'head', 'sweetheart'] as const) {
+    for (const shape of ['round', 'rect', 'square', 'oval'] as const) {
       const t = makeTable(shape, 0, 0, 'x');
       expect(seatPositions(t, 9)).toHaveLength(9);
     }
+  });
+});
+
+describe('search', () => {
+  it('finds names with or without accents', () => {
+    const g = { firstName: 'João', lastName: 'Conceição' };
+    for (const typed of ['João', 'joao', 'CONCEICAO ']) expect(nameKey(g)).toContain(searchKey(typed));
   });
 });
 

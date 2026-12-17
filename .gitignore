@@ -10,3 +10,7 @@ playwright-report
 coverage
 .DS_Store
 *.tsbuildinfo
+
+# Listas de convidados (dados pessoais): nunca publicar
+/listas/
+/lista_convidados/

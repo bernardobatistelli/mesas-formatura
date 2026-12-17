@@ -7,12 +7,12 @@ test('phone: bottom sheet, tap-to-assign, no horizontal scroll', async ({ page }
   expect(width).toBeLessThanOrEqual(375);
   const sheet = page.getByTestId('guest-sheet');
   await expect(sheet).toBeVisible();
-  await sheet.getByRole('button', { name: /Guests/ }).click();
+  await sheet.getByRole('button', { name: /Convidados/ }).click();
   const guest = page.getByTestId('sidebar-guest').first();
   const id = await guest.getAttribute('data-guest-id');
   await guest.tap();
   await expect(page.getByTestId('armed-banner')).toBeVisible();
-  const target = seat(page, 'Table 1', 0);
+  const target = seat(page, 'Mesa 1', 0);
   await target.tap();
   await expect(target).toHaveAttribute('data-guest', id!);
   // tabs are reachable on a phone

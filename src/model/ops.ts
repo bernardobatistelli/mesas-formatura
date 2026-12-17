@@ -1,4 +1,5 @@
 // Pure seat-assignment operations. They mutate the given doc (use inside an immer recipe).
+import { DEFAULT_SEATS, MAX_SEATS } from './factory';
 import type { Guest, PlanDoc } from './types';
 
 export type AssignResult = { ok: true; moved: number } | { ok: false; reason: string };
@@ -32,6 +33,7 @@ export function freeSeatCount(doc: PlanDoc, tableId: string): number {
 /**
  * Seat one or more guests at a table.
  * - Single guest dropped on an occupied seat: swap (occupant takes the mover's old seat, or is unseated).
+ * - A full standard table grows by itself up to MAX_SEATS; one set smaller by hand keeps its size.
  * - Otherwise guests fill free seats starting at `seat` (or 0) and continuing clockwise, so households sit together.
  */
 export function assignGuests(
@@ -41,9 +43,9 @@ export function assignGuests(
   seat?: number | null,
 ): AssignResult {
   const t = doc.tables[tableId];
-  if (!t) return { ok: false, reason: 'That table no longer exists.' };
+  if (!t) return { ok: false, reason: 'Essa mesa não existe mais.' };
   const guests = guestIds.map((id) => doc.guests[id]).filter(Boolean);
-  if (guests.length === 0) return { ok: false, reason: 'Nothing to seat.' };
+  if (guests.length === 0) return { ok: false, reason: 'Ninguém para sentar.' };
   const moving = new Set(guests.map((g) => g.id));
   const occ = occupiedSeats(doc, tableId, moving);
 
@@ -52,7 +54,7 @@ export function assignGuests(
     const occupantId = occ.get(seat);
     if (occupantId) {
       const occupant = doc.guests[occupantId];
-      if (occupant.locked) return { ok: false, reason: 'That seat is locked.' };
+      if (occupant.locked) return { ok: false, reason: 'Esse lugar está travado.' };
       occupant.tableId = g.tableId;
       occupant.seat = g.seat;
       if (occupant.tableId == null) occupant.seat = null;
@@ -61,6 +63,9 @@ export function assignGuests(
     g.seat = seat;
     return { ok: true, moved: 1 };
   }
+
+  const need = occ.size + guests.length;
+  if (t.capacity >= DEFAULT_SEATS && need > t.capacity && need <= MAX_SEATS) t.capacity = need;
 
   const free: number[] = [];
   const start = seat != null && seat < t.capacity ? seat : 0;
@@ -73,8 +78,8 @@ export function assignGuests(
       ok: false,
       reason:
         free.length === 0
-          ? `${t.name} is full.`
-          : `${t.name} only has ${free.length} free seat${free.length === 1 ? '' : 's'} for ${guests.length} guests.`,
+          ? `${t.name} está cheia.`
+          : `${t.name} só tem ${free.length} ${free.length === 1 ? 'lugar livre' : 'lugares livres'} para ${guests.length} pessoas.`,
     };
   }
   guests.forEach((g, i) => {

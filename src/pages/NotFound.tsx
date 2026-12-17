@@ -3,8 +3,8 @@ import { EmptyState } from '../components/ui';
 import { navigate } from '../lib/router';
 
 export function NotFound({
-  title = 'This link doesn’t work',
-  message = 'The link may be incomplete or the plan may have been removed. Ask whoever shared it to send it again.',
+  title = 'Este link não funciona',
+  message = 'O link pode estar incompleto ou o plano foi removido. Peça para quem compartilhou mandar de novo.',
 }: {
   title?: string;
   message?: string;
@@ -16,7 +16,7 @@ export function NotFound({
         title={title}
         actions={
           <button className="btn-primary" onClick={() => navigate('/')}>
-            Go to start page
+            Ir para o início
           </button>
         }
       >

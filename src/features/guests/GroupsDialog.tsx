@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { Dialog, Switch } from '../../components/ui';
+import { Dialog } from '../../components/ui';
 import { GROUP_COLORS } from '../../lib/colors';
 import { addGroup, deleteGroup, updateGroup } from '../../store/actions';
 import { usePlan } from '../../store/planStore';
@@ -15,8 +15,8 @@ export function GroupsDialog({ open, onClose }: { open: boolean; onClose: () => 
     <Dialog
       open={open}
       onClose={onClose}
-      title="Groups"
-      description="Groups colour the seats and help auto-seat keep people together."
+      title="Formandos"
+      description="Cada formando tem uma cor, usada nas cadeiras dos seus convidados."
     >
       <form
         className="mb-4 flex gap-2"
@@ -28,13 +28,13 @@ export function GroupsDialog({ open, onClose }: { open: boolean; onClose: () => 
       >
         <input
           className="input"
-          placeholder="New group, e.g. College friends"
+          placeholder="Nome do formando"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          aria-label="New group name"
+          aria-label="Nome do novo formando"
         />
         <button className="btn-primary" type="submit">
-          <Plus size={16} /> Add
+          <Plus size={16} /> Adicionar
         </button>
       </form>
       <ul className="divide-y divide-line">
@@ -45,13 +45,13 @@ export function GroupsDialog({ open, onClose }: { open: boolean; onClose: () => 
                 className="input h-9 min-h-0 flex-1"
                 value={g.name}
                 onChange={(e) => updateGroup(g.id, { name: e.target.value })}
-                aria-label="Group name"
+                aria-label="Nome do formando"
               />
-              <span className="w-16 text-right text-xs text-muted">{counts.get(g.id) ?? 0} guests</span>
+              <span className="w-24 text-right text-xs text-muted">{counts.get(g.id) ?? 0} convidados</span>
               <button
                 className="icon-btn h-9 w-9 text-muted hover:text-danger"
                 onClick={() => deleteGroup(g.id)}
-                aria-label={`Delete group ${g.name}`}
+                aria-label={`Excluir formando ${g.name}`}
               >
                 <Trash2 size={15} />
               </button>
@@ -59,7 +59,7 @@ export function GroupsDialog({ open, onClose }: { open: boolean; onClose: () => 
             <div
               className="mt-2 flex flex-wrap items-center gap-1.5"
               role="radiogroup"
-              aria-label={`Colour for ${g.name}`}
+              aria-label={`Cor de ${g.name}`}
             >
               {GROUP_COLORS.map((c) => (
                 <button
@@ -72,13 +72,6 @@ export function GroupsDialog({ open, onClose }: { open: boolean; onClose: () => 
                   style={{ background: c }}
                 />
               ))}
-            </div>
-            <div className="mt-1 max-w-xs">
-              <Switch
-                label="Spread out (mix with others)"
-                checked={!!g.mix}
-                onChange={(v) => updateGroup(g.id, { mix: v || undefined })}
-              />
             </div>
           </li>
         ))}

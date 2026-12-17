@@ -14,7 +14,7 @@ export class ImageLoadError extends Error {}
 
 async function canvasToBlob(c: HTMLCanvasElement, type: string, q?: number): Promise<Blob> {
   return new Promise((res, rej) =>
-    c.toBlob((b) => (b ? res(b) : rej(new ImageLoadError('Could not encode image'))), type, q),
+    c.toBlob((b) => (b ? res(b) : rej(new ImageLoadError('Não foi possível processar a imagem.'))), type, q),
   );
 }
 
@@ -57,7 +57,7 @@ async function decodeBitmap(file: File): Promise<ImageBitmap | HTMLImageElement>
 
 export async function loadFloorPlanFile(file: File): Promise<LoadedImage> {
   if (file.size > MAX_INPUT_BYTES)
-    throw new ImageLoadError('That file is over 25 MB. Try a smaller export or a screenshot.');
+    throw new ImageLoadError('O arquivo passa de 25 MB. Tente um menor ou uma captura de tela.');
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   const isHeic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
   let source: CanvasImageSource;
@@ -65,26 +65,26 @@ export async function loadFloorPlanFile(file: File): Promise<LoadedImage> {
   let h: number;
   if (isPdf) {
     const c = await renderPdfFirstPage(file).catch(() => {
-      throw new ImageLoadError('That PDF couldn’t be read. Try exporting the floor plan as a PNG or JPG.');
+      throw new ImageLoadError('Não foi possível ler esse PDF. Tente enviar como PNG ou JPG.');
     });
     source = c;
     w = c.width;
     h = c.height;
   } else {
     if (!/^image\//.test(file.type) && !isHeic && !/\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name))
-      throw new ImageLoadError('Please choose an image (JPG, PNG) or a PDF.');
+      throw new ImageLoadError('Escolha uma imagem (JPG, PNG) ou um PDF.');
     const bmp = await decodeBitmap(file).catch(() => {
       throw new ImageLoadError(
         isHeic
-          ? 'This browser can’t open HEIC photos. On iPhone, set Camera → Formats → Most Compatible, or export as JPG.'
-          : 'That image couldn’t be opened.',
+          ? 'Este navegador não abre fotos HEIC. Exporte como JPG.'
+          : 'Não foi possível abrir essa imagem.',
       );
     });
     source = bmp;
     w = 'naturalWidth' in bmp ? bmp.naturalWidth : bmp.width;
     h = 'naturalHeight' in bmp ? bmp.naturalHeight : bmp.height;
   }
-  if (!w || !h) throw new ImageLoadError('That image appears to be empty.');
+  if (!w || !h) throw new ImageLoadError('Essa imagem parece estar vazia.');
   let scale = Math.min(1, MAX_DIM / Math.max(w, h));
   for (let attempt = 0; attempt < 5; attempt++) {
     const c = document.createElement('canvas');
@@ -99,7 +99,7 @@ export async function loadFloorPlanFile(file: File): Promise<LoadedImage> {
     if (blob.size <= MAX_ASSET_BYTES * 0.9) return { blob, width: c.width, height: c.height };
     scale *= 0.75;
   }
-  throw new ImageLoadError('That image is too detailed to store. Try a smaller version.');
+  throw new ImageLoadError('Essa imagem é detalhada demais. Tente uma versão menor.');
 }
 
 /** Pixels for the line detector (downscaled). */

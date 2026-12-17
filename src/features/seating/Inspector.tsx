@@ -12,8 +12,9 @@ import {
   X,
 } from 'lucide-react';
 import { GroupChip, Segmented } from '../../components/ui';
+import { NEUTRAL_SEAT } from '../../lib/colors';
 import { fromDisplay, toDisplay, unitLabel } from '../../lib/units';
-import { ELEMENT_DEFAULTS, SHAPE_DEFAULTS, isSegment } from '../../model/factory';
+import { ELEMENT_DEFAULTS, MAX_SEATS, SHAPE_DEFAULTS, isSegment } from '../../model/factory';
 import { fullName } from '../../model/names';
 import type { PlanDoc, TableShape } from '../../model/types';
 import { detectConflicts } from '../../rules/conflicts';
@@ -95,11 +96,11 @@ function Panel({
   return (
     <section
       className="slide-up flex max-h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-lift"
-      aria-label="Details"
+      aria-label="Detalhes"
     >
       <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
         <h2 className="truncate font-display text-xl font-semibold">{title}</h2>
-        <button className="icon-btn -mr-2 h-9 w-9" onClick={onClose} aria-label="Close details">
+        <button className="icon-btn -mr-2 h-9 w-9" onClick={onClose} aria-label="Fechar detalhes">
           <X size={16} />
         </button>
       </header>
@@ -137,31 +138,12 @@ export function Inspector({
         <p className="text-sm" data-testid="guest-seat-info">
           {t ? (
             <>
-              Seated at <strong>{t.name}</strong>, seat {(g.seat ?? 0) + 1}
+              Na <strong>{t.name}</strong>, lugar {(g.seat ?? 0) + 1}
             </>
           ) : (
-            <span className="text-muted">Not seated yet</span>
+            <span className="text-muted">Ainda sem mesa</span>
           )}
         </p>
-        {(g.dietary.length > 0 || g.access.length > 0) && (
-          <div className="flex flex-wrap gap-1">
-            {g.dietary.map((d) => (
-              <span key={d} className="chip bg-sage/15 text-sage">
-                {d}
-              </span>
-            ))}
-            {g.access.map((d) => (
-              <span key={d} className="chip bg-ink text-surface">
-                {d}
-              </span>
-            ))}
-          </div>
-        )}
-        {g.meal && (
-          <p className="text-sm">
-            Meal: <strong>{g.meal}</strong>
-          </p>
-        )}
         {g.notes && (
           <p className="whitespace-pre-line rounded-lg bg-sunken px-3 py-2 text-sm text-muted">{g.notes}</p>
         )}
@@ -175,18 +157,18 @@ export function Inspector({
         {editable && (
           <div className="grid grid-cols-2 gap-2">
             <button className="btn-secondary" onClick={() => useUi.getState().set({ armed: [g.id] })}>
-              <Move size={15} /> Move
+              <Move size={15} /> Mudar
             </button>
             {t && (
               <button className="btn-secondary" onClick={() => unseatGuests([g.id])}>
-                <UserMinus size={15} /> Unseat
+                <UserMinus size={15} /> Tirar
               </button>
             )}
             <button className="btn-secondary" onClick={() => setLocked([g.id], !g.locked)}>
-              {g.locked ? <LockOpen size={15} /> : <Lock size={15} />} {g.locked ? 'Unlock' : 'Lock seat'}
+              {g.locked ? <LockOpen size={15} /> : <Lock size={15} />} {g.locked ? 'Destravar' : 'Travar'}
             </button>
             <button className="btn-secondary" onClick={() => setEditGuest(g.id)}>
-              <Pencil size={15} /> Edit
+              <Pencil size={15} /> Editar
             </button>
           </div>
         )}
@@ -206,26 +188,26 @@ export function Inspector({
       );
     };
     return (
-      <Panel title={`${items.length} selected`} onClose={close}>
+      <Panel title={`${items.length} selecionados`} onClose={close}>
         <div className="grid grid-cols-2 gap-2">
           <button className="btn-secondary" onClick={() => align('y')}>
-            <AlignCenterHorizontal size={15} /> Align row
+            <AlignCenterHorizontal size={15} /> Alinhar linha
           </button>
           <button className="btn-secondary" onClick={() => align('x')}>
-            <AlignCenterVertical size={15} /> Align column
+            <AlignCenterVertical size={15} /> Alinhar coluna
           </button>
           <button className="btn-secondary" onClick={() => duplicateItems(selection)}>
-            <Copy size={15} /> Duplicate
+            <Copy size={15} /> Duplicar
           </button>
           <button className="btn-danger" onClick={() => deleteItems(selection)}>
-            <Trash2 size={15} /> Delete
+            <Trash2 size={15} /> Excluir
           </button>
           <button className="btn-secondary col-span-2" onClick={() => setLocked(selection, true)}>
-            <Lock size={15} /> Lock tables
+            <Lock size={15} /> Travar mesas
           </button>
         </div>
         <p className="text-xs text-muted">
-          Tip: drag any selected item to move them together. Shift-click to add or remove.
+          Dica: arraste qualquer item selecionado para mover todos. Shift + clique adiciona ou remove.
         </p>
       </Panel>
     );
@@ -242,7 +224,7 @@ export function Inspector({
         {editable && (
           <>
             <label className="block">
-              <span className="label">Name</span>
+              <span className="label">Nome</span>
               <input
                 className="input"
                 value={t.name}
@@ -252,7 +234,7 @@ export function Inspector({
             </label>
             {mode === 'layout' && (
               <label className="block">
-                <span className="label">Shape</span>
+                <span className="label">Formato</span>
                 <select
                   className="input"
                   value={t.shape}
@@ -271,12 +253,12 @@ export function Inspector({
               </label>
             )}
             <div>
-              <span className="label">Seats</span>
+              <span className="label">Lugares</span>
               <div className="flex items-center gap-2">
                 <button
                   className="btn-secondary h-11 w-11 px-0 text-lg"
                   onClick={() => updateTable(t.id, { capacity: Math.max(0, t.capacity - 1) })}
-                  aria-label="One seat fewer"
+                  aria-label="Um lugar a menos"
                 >
                   −
                 </button>
@@ -289,8 +271,9 @@ export function Inspector({
                 </span>
                 <button
                   className="btn-secondary h-11 w-11 px-0 text-lg"
-                  onClick={() => updateTable(t.id, { capacity: Math.min(40, t.capacity + 1) })}
-                  aria-label="One more seat"
+                  onClick={() => updateTable(t.id, { capacity: Math.min(MAX_SEATS, t.capacity + 1) })}
+                  disabled={t.capacity >= MAX_SEATS}
+                  aria-label="Um lugar a mais"
                 >
                   +
                 </button>
@@ -299,7 +282,7 @@ export function Inspector({
             {mode === 'layout' && (
               <div className="grid grid-cols-2 gap-2">
                 <NumField
-                  label={t.shape === 'round' ? 'Diameter' : 'Length'}
+                  label={t.shape === 'round' ? 'Diâmetro' : 'Comprimento'}
                   value={toDisplay(t.w, units)}
                   step={0.5}
                   min={1}
@@ -315,7 +298,7 @@ export function Inspector({
                 />
                 {t.shape !== 'round' && t.shape !== 'square' && (
                   <NumField
-                    label="Width"
+                    label="Largura"
                     value={toDisplay(t.h, units)}
                     step={0.5}
                     min={1}
@@ -324,7 +307,7 @@ export function Inspector({
                   />
                 )}
                 <NumField
-                  label="Rotation"
+                  label="Rotação"
                   value={t.rotation}
                   step={15}
                   suffix="°"
@@ -335,55 +318,59 @@ export function Inspector({
             <div className="grid grid-cols-2 gap-2">
               {mode === 'layout' && (
                 <button className="btn-secondary" onClick={() => duplicateItems([t.id])}>
-                  <Copy size={15} /> Duplicate
+                  <Copy size={15} /> Duplicar
                 </button>
               )}
               <button className="btn-secondary" onClick={() => setLocked([t.id], !t.locked)}>
-                {t.locked ? <LockOpen size={15} /> : <Lock size={15} />} {t.locked ? 'Unlock' : 'Lock'}
+                {t.locked ? <LockOpen size={15} /> : <Lock size={15} />} {t.locked ? 'Destravar' : 'Travar'}
               </button>
               {seated.length > 0 && (
                 <button className="btn-secondary" onClick={() => clearSeating([t.id])}>
-                  <UserMinus size={15} /> Clear seats
+                  <UserMinus size={15} /> Esvaziar
                 </button>
               )}
               {mode === 'layout' && (
                 <button className="btn-danger" onClick={() => deleteItems([t.id])}>
-                  <Trash2 size={15} /> Delete
+                  <Trash2 size={15} /> Excluir
                 </button>
               )}
             </div>
             {t.locked && (
               <p className="text-xs text-muted">
-                Locked tables can’t be moved and auto-seat won’t change who sits here.
+                Mesa travada não sai do lugar e a distribuição automática não mexe em quem está nela.
               </p>
             )}
             {mode === 'seating' && (
               <p className="text-xs text-muted" data-testid="layout-hint">
-                To move, resize, rotate or delete tables, use the Layout step.
+                Para mover, redimensionar, girar ou excluir mesas, use a aba Salão.
               </p>
             )}
           </>
         )}
         <div>
           <span className="label">
-            Seated here ({seated.length}/{t.capacity})
+            Nesta mesa ({seated.length}/{t.capacity})
           </span>
           {seated.length === 0 ? (
-            <p className="text-sm text-muted">Empty — drag guests onto the chairs.</p>
+            <p className="text-sm text-muted">Vazia. Arraste convidados para cá.</p>
           ) : (
             <ol className="space-y-0.5 text-sm">
               {seated.map((x) => (
                 <li key={x.id} className="flex items-center gap-2">
-                  <span className="w-5 text-right text-xs text-muted">{(x.seat ?? 0) + 1}</span>
+                  <span
+                    className="h-3 w-3 shrink-0 rounded-full border border-ink/30"
+                    style={{ background: (x.groupId && doc.groups[x.groupId]?.color) || NEUTRAL_SEAT }}
+                    aria-hidden
+                  />
                   <button
                     className="truncate hover:underline"
                     onClick={() => useUi.getState().set({ focusGuestId: x.id, selection: [] })}
                   >
                     {fullName(x)}
                   </button>
-                  {x.dietary.length > 0 && (
-                    <span className="chip bg-sage/15 text-[10px] text-sage">{x.dietary.join(', ')}</span>
-                  )}
+                  <span className="ml-auto shrink-0 text-xs text-muted">
+                    {x.groupId ? doc.groups[x.groupId]?.name : ''}
+                  </span>
                 </li>
               ))}
             </ol>
@@ -400,7 +387,7 @@ export function Inspector({
         {!isSegment(el.kind) && (
           <>
             <label className="block">
-              <span className="label">Label</span>
+              <span className="label">Texto</span>
               <input
                 className="input"
                 value={el.label ?? ELEMENT_DEFAULTS[el.kind].label}
@@ -409,7 +396,7 @@ export function Inspector({
             </label>
             <div className="grid grid-cols-2 gap-2">
               <NumField
-                label="Width"
+                label="Largura"
                 value={toDisplay(el.w, units)}
                 step={0.5}
                 min={0.5}
@@ -417,7 +404,7 @@ export function Inspector({
                 onChange={(v) => updateElement(el.id, { w: fromDisplay(v, units) })}
               />
               <NumField
-                label="Depth"
+                label="Profundidade"
                 value={toDisplay(el.h, units)}
                 step={0.5}
                 min={0.5}
@@ -425,7 +412,7 @@ export function Inspector({
                 onChange={(v) => updateElement(el.id, { h: fromDisplay(v, units) })}
               />
               <NumField
-                label="Rotation"
+                label="Rotação"
                 value={el.rotation}
                 step={15}
                 suffix="°"
@@ -437,28 +424,29 @@ export function Inspector({
         {isSegment(el.kind) && (
           <>
             <p className="text-sm text-muted">
-              Length {toDisplay(Math.hypot((el.x2 ?? el.x) - el.x, (el.y2 ?? el.y) - el.y), units).toFixed(1)}{' '}
-              {unitLabel(units)}. Drag the round handles to adjust; hold Alt to turn off snapping.
+              Comprimento:{' '}
+              {toDisplay(Math.hypot((el.x2 ?? el.x) - el.x, (el.y2 ?? el.y) - el.y), units).toFixed(1)}{' '}
+              {unitLabel(units)}. Arraste as pontas para ajustar; segure Alt para soltar da grade.
             </p>
             <Segmented
-              label="Segment type"
+              label="Tipo"
               size="sm"
               value={el.kind}
               onChange={(k) => updateElement(el.id, { kind: k, w: ELEMENT_DEFAULTS[k].w })}
               options={[
-                { value: 'wall', label: 'Wall' },
-                { value: 'door', label: 'Door' },
-                { value: 'window', label: 'Window' },
+                { value: 'wall', label: 'Parede' },
+                { value: 'door', label: 'Porta' },
+                { value: 'window', label: 'Janela' },
               ]}
             />
           </>
         )}
         <div className="grid grid-cols-2 gap-2">
           <button className="btn-secondary" onClick={() => duplicateItems([el.id])}>
-            <Copy size={15} /> Duplicate
+            <Copy size={15} /> Duplicar
           </button>
           <button className="btn-danger" onClick={() => deleteItems([el.id])}>
-            <Trash2 size={15} /> Delete
+            <Trash2 size={15} /> Excluir
           </button>
         </div>
       </Panel>

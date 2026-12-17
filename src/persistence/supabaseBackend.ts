@@ -72,7 +72,7 @@ export class SupabaseBackend implements Backend {
       view_token: string | null;
       updated_at: string;
     } | null>('get_plan', { p_token: token });
-    if (!r) throw new BackendError('not_found', 'Plan not found');
+    if (!r) throw new BackendError('not_found', 'Plano não encontrado');
     return {
       planId: r.plan_id,
       role: r.role,
@@ -117,7 +117,7 @@ export class SupabaseBackend implements Backend {
   }
 
   async putAsset(editToken: string, blob: Blob): Promise<string> {
-    if (blob.size > MAX_ASSET_BYTES) throw new BackendError('too_large', 'Image too large');
+    if (blob.size > MAX_ASSET_BYTES) throw new BackendError('too_large', 'Imagem grande demais');
     const r = await this.rpc<{ id: string }>('put_asset', {
       p_edit_token: editToken,
       p_mime: blob.type || 'image/jpeg',
@@ -131,7 +131,7 @@ export class SupabaseBackend implements Backend {
       p_token: token,
       p_asset_id: assetId,
     });
-    if (!r) throw new BackendError('not_found', 'Image not found');
+    if (!r) throw new BackendError('not_found', 'Imagem não encontrada');
     const bin = atob(r.data);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

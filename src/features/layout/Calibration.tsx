@@ -1,8 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Dialog, Switch } from '../../components/ui';
 import { dist, type Pt } from '../../lib/geometry';
-import { fromDisplay, unitLabel } from '../../lib/units';
-import type { Units } from '../../model/types';
+import { fromDisplay } from '../../lib/units';
 import { commit, usePlan } from '../../store/planStore';
 import { toast } from '../../store/toastStore';
 import { useUi } from '../../store/uiStore';
@@ -81,25 +80,23 @@ export function CalibrationOverlay({ state }: { state: CalibrationState }) {
 }
 
 export function CalibrationDialog({ state }: { state: CalibrationState }) {
-  const units = usePlan((s) => s.doc!.settings.units);
   const hasLayout = usePlan(
     (s) => Object.keys(s.doc!.elements).length + Object.keys(s.doc!.tables).length > 0,
   );
   const [value, setValue] = useState('');
-  const [u, setU] = useState<Units>(units);
   const [moveLayout, setMoveLayout] = useState(hasLayout);
   if (!state.p1 || !state.p2) return null;
   const measured = dist(state.p1, state.p2);
   const apply = () => {
-    const v = Number(value);
+    const v = Number(value.replace(',', '.'));
     if (!(v > 0) || measured < 1) {
-      toast.warn('Enter a length greater than zero.');
+      toast.warn('Digite um comprimento maior que zero.');
       return;
     }
-    const real = fromDisplay(v, u);
+    const real = fromDisplay(v, 'm');
     const f = real / measured;
     const o = state.p1!;
-    commit('Set scale', (d) => {
+    commit('Definir escala', (d) => {
       if (d.backdrop) {
         d.backdrop.cmPerPx *= f;
         d.backdrop.x = o.x + (d.backdrop.x - o.x) * f;
@@ -121,7 +118,7 @@ export function CalibrationDialog({ state }: { state: CalibrationState }) {
         }
       }
     });
-    toast.success('Scale set. Tables are now shown at real size.');
+    toast.success('Escala definida. As mesas estão no tamanho real.');
     state.cancel();
   };
   return (
@@ -129,15 +126,15 @@ export function CalibrationDialog({ state }: { state: CalibrationState }) {
       open
       onClose={state.cancel}
       size="sm"
-      title="How long is that?"
-      description="Enter the real distance between the two points you clicked."
+      title="Quanto mede?"
+      description="Digite a distância real entre os dois pontos que você clicou."
       footer={
         <>
           <button className="btn-ghost" onClick={state.cancel}>
-            Cancel
+            Cancelar
           </button>
           <button className="btn-primary" onClick={apply} data-testid="calibrate-apply">
-            Set scale
+            Definir escala
           </button>
         </>
       }
@@ -156,30 +153,22 @@ export function CalibrationDialog({ state }: { state: CalibrationState }) {
           min={0}
           step="any"
           className="input"
-          placeholder="e.g. 40"
+          placeholder="ex.: 12"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          aria-label="Real distance"
+          aria-label="Distância real em metros"
           data-testid="calibrate-input"
         />
-        <select
-          className="input w-28"
-          value={u}
-          onChange={(e) => setU(e.target.value as Units)}
-          aria-label="Unit"
-        >
-          <option value="ft">{unitLabel('ft')}</option>
-          <option value="m">{unitLabel('m')}</option>
-        </select>
+        <span className="self-center text-sm text-muted">metros</span>
       </form>
       {hasLayout && (
         <div className="mt-3">
           <Switch
-            label="Keep walls and tables lined up with the image"
+            label="Manter paredes e mesas alinhadas com a imagem"
             checked={moveLayout}
             onChange={setMoveLayout}
           />
-          <p className="text-xs text-muted">Positions are rescaled; table sizes stay real.</p>
+          <p className="text-xs text-muted">As posições mudam; o tamanho das mesas continua real.</p>
         </div>
       )}
     </Dialog>

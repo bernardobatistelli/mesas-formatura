@@ -11,7 +11,7 @@ describe('classifyError', () => {
   it('a wrong or missing API key is a config problem, not "offline"', () => {
     const e = classifyError({ message: 'Invalid API key', status: 401, code: '' });
     expect(e.code).toBe('config');
-    expect(e.message).toMatch(/anon\/publishable key/);
+    expect(e.message).toMatch(/chave anon\/publishable/);
     expect(e.detail).toContain('HTTP 401');
   });
 

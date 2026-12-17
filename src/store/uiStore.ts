@@ -27,7 +27,8 @@ interface UiState {
   focusGuestId: string | null;
   sidebarOpen: boolean;
   conflictsOpen: boolean;
-  show3d: boolean;
+  /** Graduate highlighted on the map; everyone else fades. */
+  focusGroupId: string | null;
   /** plan id whose canvas has been auto-fitted already */
   fittedPlanId: string | null;
   /** ask the canvas to centre on a world point (nonce makes repeated requests distinct) */
@@ -48,7 +49,7 @@ export const useUi = create<UiState>((set) => ({
   focusGuestId: null,
   sidebarOpen: true,
   conflictsOpen: false,
-  show3d: false,
+  focusGroupId: null,
   fittedPlanId: null,
   centerOn: null,
   preview: null,

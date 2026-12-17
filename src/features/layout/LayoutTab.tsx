@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Box,
   Music,
@@ -8,8 +8,6 @@ import {
   Disc3,
   Camera,
   LogIn,
-  Cake,
-  Gift,
   Type,
   DoorOpen,
   Hand,
@@ -37,20 +35,15 @@ import { BackendError } from '../../persistence/backend';
 import { Canvas } from '../canvas/Canvas';
 import { contentBounds } from '../canvas/bounds';
 import { Inspector } from '../seating/Inspector';
-import { SampleLayoutHint } from '../seating/SeatingTab';
 import { cacheImage } from './useBackdropImage';
 import { CalibrationDialog, CalibrationOverlay, useCalibration } from './Calibration';
 import { DetectionOverlay, useDetection } from './Detection';
-
-const Preview3D = lazy(() => import('../three/Preview3D'));
 
 const TABLE_ICONS: Record<TableShape, React.ReactNode> = {
   round: <circle cx="12" cy="12" r="7" />,
   oval: <ellipse cx="12" cy="12" rx="9" ry="6" />,
   rect: <rect x="3" y="8" width="18" height="8" rx="1.5" />,
   square: <rect x="5" y="5" width="14" height="14" rx="1.5" />,
-  head: <rect x="2" y="9" width="20" height="6" rx="1.5" />,
-  sweetheart: <rect x="7" y="9" width="10" height="6" rx="1.5" />,
 };
 const VENUE: ElementKind[] = [
   'danceFloor',
@@ -60,8 +53,6 @@ const VENUE: ElementKind[] = [
   'dj',
   'photoBooth',
   'entrance',
-  'cake',
-  'gifts',
   'label',
 ];
 const VENUE_ICONS: Partial<Record<ElementKind, typeof Box>> = {
@@ -72,8 +63,6 @@ const VENUE_ICONS: Partial<Record<ElementKind, typeof Box>> = {
   dj: Disc3,
   photoBooth: Camera,
   entrance: LogIn,
-  cake: Cake,
-  gifts: Gift,
   label: Type,
 };
 
@@ -109,7 +98,7 @@ function PaletteButton({
       onClick={onClick}
       data-testid={testId}
       className="flex min-h-[64px] min-w-[72px] flex-col items-center justify-center gap-1 rounded-xl border border-line bg-surface px-2 py-2 text-xs text-ink transition hover:-translate-y-0.5 hover:border-accent hover:shadow-soft"
-      title={`Click to add, or drag onto the plan`}
+      title="Clique para adicionar ou arraste para o mapa"
     >
       {icon}
       <span className="leading-tight">{label}</span>
@@ -122,7 +111,6 @@ export default function LayoutTab() {
   const editable = usePlan((s) => s.role === 'edit');
   const tool = useUi((s) => s.tool);
   const selection = useUi((s) => s.selection);
-  const show3d = useUi((s) => s.show3d);
   const plan = useSession((s) => s.plan);
   const mobile = useIsMobile();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -155,16 +143,16 @@ export default function LayoutTab() {
         calibrated: false,
       });
       updateSettings({ layers: 'both' });
-      toast.success('Floor plan added. Next: set the scale so tables are life-size.', {
-        label: 'Set scale',
+      toast.success('Imagem adicionada. Agora defina a escala para as mesas ficarem no tamanho real.', {
+        label: 'Definir escala',
         run: () => calib.start(),
       });
     } catch (e) {
       const msg =
         e instanceof BackendError
           ? e.code === 'too_large'
-            ? 'That image is too large to store.'
-            : 'Upload failed — check your connection.'
+            ? 'Essa imagem é grande demais.'
+            : 'O envio falhou. Confira a internet.'
           : (e as Error).message;
       toast.error(msg);
     } finally {
@@ -175,30 +163,30 @@ export default function LayoutTab() {
   const tools: { id: Tool; label: string; icon: React.ReactNode; hint: string }[] = [
     {
       id: 'select',
-      label: 'Select',
+      label: 'Selecionar',
       icon: <MousePointer2 size={16} />,
-      hint: 'Select & move (drag on empty space to box-select)',
+      hint: 'Selecionar e mover (arraste no vazio para selecionar vários)',
     },
-    { id: 'pan', label: 'Pan', icon: <Hand size={16} />, hint: 'Pan the view (or hold Space)' },
+    { id: 'pan', label: 'Mover mapa', icon: <Hand size={16} />, hint: 'Mover o mapa (ou segure Espaço)' },
     {
       id: 'wall',
-      label: 'Wall',
+      label: 'Parede',
       icon: <WallIcon size={16} className="rotate-45" />,
-      hint: 'Click to start, click again for each corner. Double-click or Esc to finish.',
+      hint: 'Clique para começar e de novo em cada canto. Dois cliques ou Esc para terminar.',
     },
-    { id: 'door', label: 'Door', icon: <DoorOpen size={16} />, hint: 'Click both ends of the door opening' },
+    { id: 'door', label: 'Porta', icon: <DoorOpen size={16} />, hint: 'Clique nas duas pontas da porta.' },
     {
       id: 'window',
-      label: 'Window',
+      label: 'Janela',
       icon: <RectangleHorizontal size={16} />,
-      hint: 'Click both ends of the window',
+      hint: 'Clique nas duas pontas da janela.',
     },
   ];
 
   const palette = (
     <>
       <section>
-        <h3 className="label">Tables</h3>
+        <h3 className="label">Mesas</h3>
         <div className="grid grid-cols-3 gap-2">
           {(Object.keys(SHAPE_DEFAULTS) as TableShape[]).map((s) => (
             <PaletteButton
@@ -227,7 +215,7 @@ export default function LayoutTab() {
         </div>
       </section>
       <section>
-        <h3 className="label">Venue</h3>
+        <h3 className="label">Salão</h3>
         <div className="grid grid-cols-3 gap-2">
           {VENUE.map((k) => (
             <PaletteButton
@@ -251,7 +239,7 @@ export default function LayoutTab() {
 
   const backdropPanel = (
     <section className="space-y-3">
-      <h3 className="label">Floor plan image</h3>
+      <h3 className="label">Planta do salão</h3>
       {!b ? (
         <>
           <button
@@ -260,27 +248,25 @@ export default function LayoutTab() {
             disabled={uploading || !editable}
             data-testid="upload-floorplan"
           >
-            {uploading ? <Spinner /> : <ImagePlus size={16} />} Upload JPG, PNG or PDF
+            {uploading ? <Spinner /> : <ImagePlus size={16} />} Enviar JPG, PNG ou PDF
           </button>
-          <p className="text-xs text-muted">
-            We shrink it in your browser before saving. Then set the scale and trace walls on top.
-          </p>
+          <p className="text-xs text-muted">A planta fica de fundo no mapa. Depois é só definir a escala.</p>
         </>
       ) : (
         <>
           <Segmented<ViewLayers>
-            label="Show"
+            label="Mostrar"
             size="sm"
             value={doc.settings.layers}
             onChange={(v) => updateSettings({ layers: v })}
             options={[
-              { value: 'both', label: 'Both' },
-              { value: 'image', label: 'Image' },
-              { value: 'vector', label: 'Traced' },
+              { value: 'both', label: 'Tudo' },
+              { value: 'image', label: 'Imagem' },
+              { value: 'vector', label: 'Desenho' },
             ]}
           />
           <label className="block">
-            <span className="label">Image opacity</span>
+            <span className="label">Transparência da imagem</span>
             <input
               type="range"
               min={0.1}
@@ -296,17 +282,17 @@ export default function LayoutTab() {
             onClick={calib.start}
             data-testid="calibrate"
           >
-            <Ruler size={16} /> {b.calibrated ? 'Re-set scale' : 'Set scale (2 clicks)'}
+            <Ruler size={16} /> {b.calibrated ? 'Refazer escala' : 'Definir escala (2 cliques)'}
           </button>
           <button className="btn-secondary w-full" onClick={detect.run} disabled={detect.busy}>
-            {detect.busy ? <Spinner /> : <Wand2 size={16} />} Suggest walls from image
+            {detect.busy ? <Spinner /> : <Wand2 size={16} />} Sugerir paredes pela imagem
           </button>
           <div className="flex gap-2">
             <button className="btn-ghost flex-1 text-xs" onClick={() => fileRef.current?.click()}>
-              Replace
+              Trocar
             </button>
             <button className="btn-ghost flex-1 text-xs text-danger" onClick={() => setBackdrop(null)}>
-              <Trash2 size={14} /> Remove
+              <Trash2 size={14} /> Remover
             </button>
           </div>
         </>
@@ -331,29 +317,19 @@ export default function LayoutTab() {
       {!mobile && (
         <aside
           className="flex w-[260px] shrink-0 flex-col gap-5 overflow-auto border-r border-line bg-surface p-4 scrollbar-thin"
-          aria-label="Layout tools"
+          aria-label="Ferramentas do salão"
         >
           {palette}
           {backdropPanel}
           <section className="space-y-1">
             <Switch
-              label="Snap to grid"
+              label="Alinhar à grade"
               checked={doc.settings.snap}
               onChange={(v) => updateSettings({ snap: v })}
             />
-            <Segmented
-              label="Units"
-              size="sm"
-              value={doc.settings.units}
-              onChange={(v) => updateSettings({ units: v })}
-              options={[
-                { value: 'ft', label: 'Feet' },
-                { value: 'm', label: 'Metres' },
-              ]}
-            />
           </section>
           <button className="btn-primary mt-auto" onClick={() => useUi.getState().set({ tab: 'seating' })}>
-            Next: seat guests <ArrowRight size={16} />
+            Próximo: mesas <ArrowRight size={16} />
           </button>
         </aside>
       )}
@@ -375,7 +351,7 @@ export default function LayoutTab() {
             <div
               className="pointer-events-auto flex rounded-xl border border-line bg-surface p-1 shadow-soft"
               role="toolbar"
-              aria-label="Drawing tools"
+              aria-label="Ferramentas de desenho"
             >
               {tools.map((t) => (
                 <button
@@ -401,16 +377,9 @@ export default function LayoutTab() {
               )}
               onClick={() => updateSettings({ snap: !doc.settings.snap })}
               aria-pressed={doc.settings.snap}
-              title="Snap to grid"
+              title="Alinhar à grade"
             >
               <Magnet size={16} />
-            </button>
-            <button
-              className="pointer-events-auto btn-secondary ml-auto shadow-soft"
-              onClick={() => useUi.getState().set({ show3d: true })}
-              data-testid="open-3d"
-            >
-              <Box size={16} /> 3D preview
             </button>
           </div>
           {(tool === 'wall' || tool === 'door' || tool === 'window') && (
@@ -418,7 +387,7 @@ export default function LayoutTab() {
               className="pointer-events-auto self-start rounded-full bg-ink px-4 py-2 text-xs text-surface shadow-lift"
               role="status"
             >
-              {tools.find((t) => t.id === tool)?.hint} Hold Alt to turn off snapping.
+              {tools.find((t) => t.id === tool)?.hint} Segure Alt para soltar da grade.
             </div>
           )}
           {calib.phase !== 'idle' && calib.phase !== 'enter' && (
@@ -427,15 +396,14 @@ export default function LayoutTab() {
               role="status"
             >
               {calib.phase === 'p1'
-                ? 'Click the start of a wall or something you know the length of.'
-                : 'Now click the other end.'}
+                ? 'Clique no início de uma parede ou de algo que você sabe o comprimento.'
+                : 'Agora clique na outra ponta.'}
               <button className="ml-3 underline" onClick={calib.cancel}>
-                Cancel
+                Cancelar
               </button>
             </div>
           )}
           {detect.segments && <DetectionBar state={detect} />}
-          <SampleLayoutHint />
         </div>
         {selection.length > 0 && (
           <div
@@ -453,7 +421,7 @@ export default function LayoutTab() {
           <div className="absolute inset-x-0 bottom-0 z-10 max-h-[45%] overflow-auto border-t border-line bg-surface p-3 shadow-lift">
             <details>
               <summary className="flex min-h-[44px] cursor-pointer items-center font-medium">
-                Add tables, venue items & floor plan
+                Adicionar mesas, itens e planta
               </summary>
               <div className="mt-3 space-y-4">
                 {palette}
@@ -464,17 +432,6 @@ export default function LayoutTab() {
         )}
         {calib.phase === 'enter' && <CalibrationDialog state={calib} />}
       </div>
-      {show3d && (
-        <Suspense
-          fallback={
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-              <Spinner size={28} />
-            </div>
-          }
-        >
-          <Preview3D onClose={() => useUi.getState().set({ show3d: false })} />
-        </Suspense>
-      )}
     </div>
   );
 }
@@ -485,18 +442,18 @@ function DetectionBar({ state }: { state: ReturnType<typeof useDetection> }) {
     <div
       className="pointer-events-auto flex max-w-xl flex-wrap items-center gap-2 self-start rounded-2xl border border-accent/40 bg-surface p-3 text-sm shadow-lift"
       role="region"
-      aria-label="Wall suggestions"
+      aria-label="Sugestões de parede"
     >
       <Wand2 size={16} className="text-accent" />
       <span className="flex-1">
-        <strong>{state.segments!.length} wall suggestions.</strong> Click a dashed line to include or skip it.
-        Detection is approximate — fix anything with the wall tool.
+        <strong>{state.segments!.length} paredes sugeridas.</strong> Clique em uma linha tracejada para
+        incluir ou tirar. É uma estimativa; corrija com a ferramenta Parede.
       </span>
       <button className="btn-ghost h-9 min-h-0" onClick={state.discard}>
-        Discard
+        Descartar
       </button>
       <button className="btn-primary h-9 min-h-0" onClick={state.accept} disabled={!n}>
-        Add {n} walls
+        Adicionar {n} paredes
       </button>
     </div>
   );

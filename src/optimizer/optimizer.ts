@@ -1,6 +1,7 @@
 // Auto-seat optimizer: greedy constraint-aware construction followed by simulated annealing.
 // Pure and synchronous so it can run in a Web Worker and in unit tests.
 import { tablesNearby } from '../rules/conflicts';
+import { MAX_SEATS } from '../model/factory';
 import type { Guest, Rule, Table } from '../model/types';
 
 export interface OptimizerOptions {
@@ -83,7 +84,7 @@ export function optimize(input: OptimizerInput, onProgress?: Progress): Optimize
   const guestById = new Map(input.guests.map((g) => [g.id, g]));
   const name = (id: string) => {
     const g = guestById.get(id);
-    return g ? `${g.firstName} ${g.lastName}`.trim() : 'Someone';
+    return g ? `${g.firstName} ${g.lastName}`.trim() : 'Alguém';
   };
   const tables = input.tables;
   const T = tables.length;
@@ -134,7 +135,9 @@ export function optimize(input: OptimizerInput, onProgress?: Progress): Optimize
     else {
       splitParties.push(ids);
       for (const id of ids) units.push(makeUnit([id]));
-      issues.push(`${ids.map(name).join(', ')} had to be split: no table has ${ids.length} free seats.`);
+      issues.push(
+        `${ids.map(name).join(', ')} precisaram ser separados: nenhuma mesa tem ${ids.length} lugares livres.`,
+      );
     }
   }
   function makeUnit(ids: string[]): Unit {
@@ -164,11 +167,11 @@ export function optimize(input: OptimizerInput, onProgress?: Progress): Optimize
     rulesTotal++;
     const label =
       r.kind === 'together'
-        ? `${name(r.a)} & ${name(r.b)} together${r.scope === 'nearby' ? ' (nearby)' : ''}`
-        : `${name(r.a)} & ${name(r.b)} apart${r.scope === 'nearby' ? ' (not nearby)' : ''}`;
+        ? `${name(r.a)} e ${name(r.b)} juntos${r.scope === 'nearby' ? ' (mesas próximas)' : ''}`
+        : `${name(r.a)} e ${name(r.b)} separados${r.scope === 'nearby' ? ' (nem em mesas próximas)' : ''}`;
     if (a === b) {
       if (r.kind === 'apart')
-        issues.push(`Can't keep ${name(r.a)} and ${name(r.b)} apart — they are in the same household.`);
+        issues.push(`Não dá para separar ${name(r.a)} e ${name(r.b)}: estão na mesma família.`);
       continue;
     }
     if (a < 0 && b < 0) continue; // both fixed; nothing we can do
@@ -389,15 +392,15 @@ export function optimize(input: OptimizerInput, onProgress?: Progress): Optimize
   for (const r of wrules) {
     if (r.weight === HARD && ruleCost(r) > 0) {
       broken++;
-      issues.push(`Couldn't satisfy: ${r.label}.`);
+      issues.push(`Não deu para cumprir: ${r.label}.`);
     }
   }
   const unplaced = units.reduce((a, u, i) => a + (tableOf[i] === BIN ? u.size : 0), 0);
   if (unplaced > 0) {
     issues.push(
       totalNeed > totalCap
-        ? `${unplaced} guest${unplaced === 1 ? '' : 's'} left unseated — you need ${totalNeed - totalCap} more seat${totalNeed - totalCap === 1 ? '' : 's'}.`
-        : `${unplaced} guest${unplaced === 1 ? '' : 's'} left unseated — households couldn't fit in the remaining gaps. Try adding a table.`,
+        ? `${unplaced} sem mesa. Lugares faltando: ${totalNeed - totalCap}.`
+        : `${unplaced} sem mesa: as famílias não couberam inteiras nos lugares que sobraram. Aumente algumas mesas para ${MAX_SEATS} ou adicione outra.`,
     );
   }
   // group cohesion: how many groupmates share your table vs the best possible

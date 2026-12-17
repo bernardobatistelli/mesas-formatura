@@ -28,7 +28,7 @@ export function AutoSeatDialog({ open, onClose }: { open: boolean; onClose: () =
 
   const run = async () => {
     if (!Object.keys(doc.tables).length) {
-      toast.warn('Add some tables first (Layout step).');
+      toast.warn('Adicione mesas primeiro, na aba Salão.');
       return;
     }
     setProgress(0);
@@ -53,7 +53,7 @@ export function AutoSeatDialog({ open, onClose }: { open: boolean; onClose: () =
       useUi.getState().set({ preview: res.assignments, selection: [], focusGuestId: null, armed: [] });
       onClose();
     } catch (e) {
-      toast.error(`Auto-seat failed: ${(e as Error).message}`);
+      toast.error(`A distribuição falhou: ${(e as Error).message}`);
     } finally {
       setProgress(null);
     }
@@ -67,17 +67,17 @@ export function AutoSeatDialog({ open, onClose }: { open: boolean; onClose: () =
         setProgress(null);
         onClose();
       }}
-      title="Auto-seat"
-      description="We’ll suggest an arrangement. You can preview it before anything changes."
+      title="Distribuição automática"
+      description="O app sugere quem senta em cada mesa. Nada muda até você aceitar."
       testId="autoseat-dialog"
       footer={
         progress == null ? (
           <button className="btn-primary" onClick={run} data-testid="autoseat-run">
-            <Sparkles size={16} /> Suggest seating
+            <Sparkles size={16} /> Sugerir mesas
           </button>
         ) : (
           <button className="btn-secondary" onClick={() => (cancelRef.current(), setProgress(null))}>
-            Cancel
+            Cancelar
           </button>
         )
       }
@@ -85,7 +85,7 @@ export function AutoSeatDialog({ open, onClose }: { open: boolean; onClose: () =
       {progress != null ? (
         <div className="py-6" role="status" aria-live="polite">
           <div className="mb-2 flex items-center gap-2 text-sm">
-            <Spinner /> Trying thousands of arrangements…
+            <Spinner /> Testando milhares de combinações…
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-sunken">
             <div
@@ -97,25 +97,25 @@ export function AutoSeatDialog({ open, onClose }: { open: boolean; onClose: () =
       ) : (
         <div className="space-y-5 text-sm">
           <div>
-            <span className="label">Who to seat</span>
+            <span className="label">Quem distribuir</span>
             <Segmented
-              label="Who to seat"
+              label="Quem distribuir"
               value={mode}
               onChange={setMode}
               options={[
-                { value: 'fill', label: 'Only unseated guests' },
-                { value: 'all', label: 'Rearrange everyone' },
+                { value: 'fill', label: 'Só quem está sem mesa' },
+                { value: 'all', label: 'Todo mundo de novo' },
               ]}
             />
-            <p className="mt-1 text-xs text-muted">Locked guests and locked tables are never changed.</p>
+            <p className="mt-1 text-xs text-muted">Convidados e mesas travados nunca mudam.</p>
           </div>
           <Switch
-            label="Include guests who haven’t replied yet"
+            label="Incluir quem ainda não confirmou"
             checked={includePending}
             onChange={setIncludePending}
           />
           <label className="block">
-            <span className="label">Keep groups together</span>
+            <span className="label">Manter cada formando junto</span>
             <input
               type="range"
               min={0}
@@ -127,7 +127,7 @@ export function AutoSeatDialog({ open, onClose }: { open: boolean; onClose: () =
             />
           </label>
           <label className="block">
-            <span className="label">Balance table sizes</span>
+            <span className="label">Equilibrar a lotação das mesas</span>
             <input
               type="range"
               min={0}
@@ -140,7 +140,7 @@ export function AutoSeatDialog({ open, onClose }: { open: boolean; onClose: () =
           </label>
           {Object.keys(doc.groups).length > 0 && (
             <div>
-              <span className="label">Groups to mix rather than cluster</span>
+              <span className="label">Formandos para espalhar em vez de juntar</span>
               <div className="flex flex-wrap gap-1.5">
                 {Object.values(doc.groups).map((g) => (
                   <button
@@ -157,8 +157,8 @@ export function AutoSeatDialog({ open, onClose }: { open: boolean; onClose: () =
             </div>
           )}
           <p className="text-xs text-muted">
-            Must / must-not rules are treated as hard constraints; households always sit together when a table
-            has room.
+            As regras de quem senta com quem são obrigatórias. Famílias ficam sempre na mesma mesa quando
+            cabem.
           </p>
         </div>
       )}
@@ -174,13 +174,13 @@ export function PreviewBanner() {
   const accept = () => {
     applyAssignments(preview);
     useUi.getState().set({ preview: null });
-    toast.success(`Seating applied — ${result.stats.placed} guests placed. Undo is available.`);
+    toast.success(`Pronto: ${result.stats.placed} convidados distribuídos. Dá para desfazer.`);
   };
   return (
     <div
       className="slide-up pointer-events-auto mx-auto w-full max-w-2xl rounded-2xl border border-accent/40 bg-surface p-4 shadow-lift"
       role="region"
-      aria-label="Auto-seat preview"
+      aria-label="Prévia da distribuição"
       data-testid="preview-banner"
     >
       <div className="flex flex-wrap items-center gap-3">
@@ -188,30 +188,28 @@ export function PreviewBanner() {
           <span className="text-xl font-bold leading-none" data-testid="preview-score">
             {result.score}
           </span>
-          <span className="text-[10px] uppercase">score</span>
+          <span className="text-[10px] uppercase">nota</span>
         </div>
         <div className="min-w-0 flex-1 text-sm">
-          <div className="font-semibold">Suggested seating (preview)</div>
+          <div className="font-semibold">Sugestão de mesas (prévia)</div>
           <div className="text-muted">
-            {result.stats.placed} placed · {result.stats.rulesTotal - result.stats.rulesBroken}/
-            {result.stats.rulesTotal} rules kept · groups together {Math.round(result.breakdown.groups * 100)}
-            %
+            {result.stats.placed} com mesa · {result.stats.rulesTotal - result.stats.rulesBroken}/
+            {result.stats.rulesTotal} regras cumpridas · formandos juntos{' '}
+            {Math.round(result.breakdown.groups * 100)}%
           </div>
         </div>
         <div className="flex gap-2">
           <button className="btn-secondary" onClick={discard} data-testid="preview-discard">
-            <X size={16} /> Discard
+            <X size={16} /> Descartar
           </button>
           <button className="btn-primary" onClick={accept} data-testid="preview-accept">
-            <Check size={16} /> Use this
+            <Check size={16} /> Usar esta
           </button>
         </div>
       </div>
       {result.issues.length > 0 && (
         <details className="mt-3 text-sm" open={result.issues.length <= 3}>
-          <summary className="cursor-pointer text-warn">
-            What couldn’t be satisfied ({result.issues.length})
-          </summary>
+          <summary className="cursor-pointer text-warn">O que não deu certo ({result.issues.length})</summary>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted">
             {result.issues.slice(0, 12).map((i) => (
               <li key={i}>{i}</li>

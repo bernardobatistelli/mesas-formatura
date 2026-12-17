@@ -10,8 +10,6 @@ const BOX_STYLE: Partial<Record<FloorElement['kind'], string>> = {
   dj: 'fill-sunken stroke-muted',
   photoBooth: 'fill-sunken stroke-muted',
   entrance: 'fill-sage/15 stroke-sage',
-  cake: 'fill-accent-soft stroke-accent',
-  gifts: 'fill-accent-soft stroke-accent',
   label: 'fill-transparent stroke-transparent',
 };
 
@@ -86,30 +84,18 @@ function ElementNodeImpl({
     );
   }
   const label = e.label ?? ELEMENT_DEFAULTS[e.kind].label;
-  const round = e.kind === 'cake';
   return (
     <g {...common} transform={`translate(${e.x} ${e.y}) rotate(${e.rotation})`} aria-label={label}>
-      {round ? (
-        <ellipse
-          rx={e.w / 2}
-          ry={e.h / 2}
-          className={`${BOX_STYLE[e.kind]} ${selected ? '!stroke-accent' : ''}`}
-          strokeWidth={selected ? 4 : 2}
-        />
-      ) : (
-        <rect
-          x={-e.w / 2}
-          y={-e.h / 2}
-          width={e.w}
-          height={e.h}
-          rx={e.kind === 'label' ? 4 : 10}
-          className={`${BOX_STYLE[e.kind] ?? 'fill-sunken stroke-muted'} ${selected ? '!stroke-accent' : ''}`}
-          strokeWidth={selected ? 4 : 2}
-          strokeDasharray={
-            e.kind === 'label' && selected ? '8 6' : e.kind === 'entrance' ? '10 6' : undefined
-          }
-        />
-      )}
+      <rect
+        x={-e.w / 2}
+        y={-e.h / 2}
+        width={e.w}
+        height={e.h}
+        rx={e.kind === 'label' ? 4 : 10}
+        className={`${BOX_STYLE[e.kind] ?? 'fill-sunken stroke-muted'} ${selected ? '!stroke-accent' : ''}`}
+        strokeWidth={selected ? 4 : 2}
+        strokeDasharray={e.kind === 'label' && selected ? '8 6' : e.kind === 'entrance' ? '10 6' : undefined}
+      />
       <text
         textAnchor="middle"
         dy="0.35em"
