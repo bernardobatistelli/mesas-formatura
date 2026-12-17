@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, GripVertical, Link2, Lock, Search, Users } from 'lucide-react';
 import { cx } from '../../components/ui';
 import { inkOn, NEUTRAL_SEAT } from '../../lib/colors';
-import { fullName, isPlusOne, nameKey, searchKey } from '../../model/names';
+import { fullName, isPlusOne, matchesName } from '../../model/names';
 import { isSeatable, planIndex } from '../../model/selectors';
 import type { Guest, Group, PlanDoc, Table } from '../../model/types';
 import { usePlan } from '../../store/planStore';
@@ -122,11 +122,10 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
   }, [mobile, armed]);
 
   const units: Unit[] = useMemo(() => {
-    const k = searchKey(q);
     const match = (g: Guest) =>
       (filter === 'all' || (filter === 'seated' ? !!g.tableId : !g.tableId)) &&
       (!group || g.groupId === group) &&
-      (!k || nameKey(g).includes(k)) &&
+      matchesName(g, q) &&
       (filter !== 'unseated' || isSeatable(g, doc.settings.includePending));
     const out: Unit[] = [];
     const seen = new Set<string>();
@@ -134,8 +133,10 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
     for (const g of all) {
       if (seen.has(g.id)) continue;
       if (g.partyId) {
-        const members = (index.parties.get(g.partyId) ?? [g]).filter(match);
-        members.forEach((m) => seen.add(m.id));
+        const party = index.parties.get(g.partyId) ?? [g];
+        // the whole party counts as seen, or members that don't match would list it again
+        party.forEach((m) => seen.add(m.id));
+        const members = party.filter(match);
         if (members.length)
           out.push({
             key: g.partyId,

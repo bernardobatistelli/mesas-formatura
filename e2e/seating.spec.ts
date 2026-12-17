@@ -114,3 +114,16 @@ test('view-only link cannot edit', async ({ page, context }) => {
   await viewer.getByTestId('sidebar-guest').first().click();
   await expect(viewer.getByTestId('guest-seat-info')).toContainText('Mesa 14');
 });
+
+test('searching for one person of a couple lists them once and leaves no stale rows', async ({ page }) => {
+  const rows = page.getByTestId('sidebar-guest');
+  const ids = () => rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-guest-id')));
+  await expect(rows).toHaveCount(396);
+  await page.getByTestId('sidebar-search').fill('João');
+  await expect(rows).toHaveCount(36); // one João per surname and graduate; each is half of a couple
+  await page.getByTestId('sidebar-search').fill('Rita');
+  await expect(rows).toHaveCount(36);
+  await page.getByTestId('sidebar-search').fill('');
+  await expect(rows).toHaveCount(396);
+  expect(new Set(await ids()).size).toBe(396);
+});

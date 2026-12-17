@@ -15,17 +15,15 @@ export function initials(g: Pick<Guest, 'firstName' | 'lastName'>): string {
   return (f + l).toUpperCase() || '?';
 }
 
-/** Lower-case, accent-free text. Normalise both the names and what people type, so "João" finds "Joao". */
-export const searchKey = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9 ]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-export const nameKey = (g: Pick<Guest, 'firstName' | 'lastName'>) => searchKey(fullName(g));
+/**
+ * The typed text must appear as is in the name, in upper or lower case. Text typed without any accent also
+ * finds accented names, so "joao" finds "João"; typing "João" finds only "João".
+ */
+export function matchesName(g: Pick<Guest, 'firstName' | 'lastName'>, typed: string): boolean {
+  const k = typed.trim().toLowerCase().normalize('NFC');
+  const name = fullName(g).toLowerCase().normalize('NFC');
+  return name.includes(k) || name.normalize('NFD').replace(/\p{M}/gu, '').includes(k);
+}
 
 /** Split "Smith, John" or "John Q. Smith" into first/last. */
 export function splitName(full: string): { firstName: string; lastName: string } {

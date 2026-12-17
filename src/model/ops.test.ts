@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyDoc, makeGuest, makeTable } from './factory';
 import { assignGuests, compactTable } from './ops';
 import { seatPositions } from './seats';
-import { nameKey, searchKey, splitName } from './names';
+import { matchesName, splitName } from './names';
 
 describe('assignGuests', () => {
   it('swaps when dropping onto an occupied seat', () => {
@@ -69,10 +69,20 @@ describe('seatPositions', () => {
   });
 });
 
-describe('search', () => {
-  it('finds names with or without accents', () => {
-    const g = { firstName: 'João', lastName: 'Conceição' };
-    for (const typed of ['João', 'joao', 'CONCEICAO ']) expect(nameKey(g)).toContain(searchKey(typed));
+describe('matchesName', () => {
+  const find = (typed: string) =>
+    ['João Conceição', 'Joao Silva', 'Bruno Sitnieski', 'Fábrica +1'].filter((n) =>
+      matchesName({ firstName: n, lastName: '' }, typed),
+    );
+  it('needs the typed characters in the name, in either case', () => {
+    expect(find('JOÃO')).toEqual(['João Conceição']);
+    expect(find('conceição ')).toEqual(['João Conceição']);
+    expect(find('no sit')).toEqual(['Bruno Sitnieski']);
+    expect(find('+1')).toEqual(['Fábrica +1']);
+    expect(find('brno')).toEqual([]);
+  });
+  it('finds accented names when typed without accents', () => {
+    expect(find('joao')).toEqual(['João Conceição', 'Joao Silva']);
   });
 });
 

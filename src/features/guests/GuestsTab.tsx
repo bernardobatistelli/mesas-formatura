@@ -13,7 +13,7 @@ import {
   Scale,
 } from 'lucide-react';
 import { cx, EmptyState, GroupChip } from '../../components/ui';
-import { fullName, isPlusOne, nameKey, searchKey, splitName } from '../../model/names';
+import { fullName, isPlusOne, matchesName, splitName } from '../../model/names';
 import type { Guest, Rsvp } from '../../model/types';
 import { addGuest, linkHousehold, removeGuests, updateGuest, updateGuests } from '../../store/actions';
 import { usePlan } from '../../store/planStore';
@@ -45,7 +45,6 @@ export function GuestsTab() {
     [doc.groups],
   );
   const filtered = useMemo(() => {
-    const k = searchKey(q);
     const isPlus = (g: Guest) => Number(isPlusOne(g));
     // households stay adjacent, ordered by their host's name
     const hostKey = new Map<string, string>();
@@ -63,7 +62,7 @@ export function GuestsTab() {
           (rsvp === 'all' || g.rsvp === rsvp) &&
           (group === 'all' || (group === 'none' ? !g.groupId : g.groupId === group)),
       )
-      .filter((g) => !k || nameKey(g).includes(k) || searchKey(g.notes).includes(k))
+      .filter((g) => matchesName(g, q))
       .sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || isPlus(a) - isPlus(b));
   }, [guests, q, rsvp, group]);
 

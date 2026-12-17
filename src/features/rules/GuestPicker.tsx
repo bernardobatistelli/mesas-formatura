@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { fullName, nameKey, searchKey } from '../../model/names';
+import { fullName, matchesName } from '../../model/names';
 import { usePlan } from '../../store/planStore';
 import { cx } from '../../components/ui';
 
@@ -23,9 +23,8 @@ export function GuestPicker({
   const [active, setActive] = useState(0);
   const listId = useId();
   const options = useMemo(() => {
-    const k = searchKey(q);
     return Object.values(guests)
-      .filter((g) => !exclude.includes(g.id) && (!k || nameKey(g).includes(k)))
+      .filter((g) => !exclude.includes(g.id) && matchesName(g, q))
       .sort((a, b) => fullName(a).localeCompare(fullName(b)))
       .slice(0, 30);
   }, [guests, q, exclude]);
