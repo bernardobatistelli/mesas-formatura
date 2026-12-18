@@ -9,6 +9,8 @@ export interface Guest {
   groupId: string | null;
   /** Guests sharing a partyId form a household / plus-one unit that moves together. */
   partyId: string | null;
+  /** The family's main person: their name comes first in lists ("Claimir e Roseli"). */
+  partyLead?: boolean;
   rsvp: Rsvp;
   notes: string;
   tableId: string | null;

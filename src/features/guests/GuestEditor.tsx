@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { Link2, Lock, Plus, Trash2, Unlink, UserPlus, X } from 'lucide-react';
-import { Dialog, Switch } from '../../components/ui';
-import { fullName, UNNAMED } from '../../model/names';
+import { Link2, Lock, Plus, Star, Trash2, Unlink, X } from 'lucide-react';
+import { cx, Dialog, Switch } from '../../components/ui';
+import { fullName, orderParty, UNNAMED } from '../../model/names';
 import type { Rsvp } from '../../model/types';
 import {
   addGroup,
-  addPlusOne,
   addRule,
   deleteRule,
   linkHousehold,
   removeGuests,
+  setPartyLead,
   unlinkHousehold,
   unseatGuests,
   updateGuest,
@@ -166,42 +166,61 @@ export function GuestEditor({ guestId, onClose }: { guestId: string; onClose: ()
         <section>
           <h3 className="label">Família e acompanhantes</h3>
           {household.length > 0 ? (
-            <ul className="mb-2 space-y-1 text-sm">
-              {household.map((m) => (
-                <li key={m.id} className="flex items-center gap-2">
-                  <Link2 size={14} className="text-muted" /> {fullName(m)}
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="mb-1 space-y-1 text-sm" data-testid="household">
+                {orderParty([g, ...household]).map((m, i) => (
+                  <li key={m.id} className="flex min-h-[32px] items-center gap-2">
+                    <Star
+                      size={14}
+                      className={i === 0 ? 'text-accent' : 'text-muted/40'}
+                      fill={i === 0 ? 'currentColor' : 'none'}
+                      aria-hidden
+                    />
+                    <span className={cx(m.id === g.id && 'font-medium')}>{fullName(m)}</span>
+                    {i === 0 ? (
+                      <span className="chip bg-accent-soft text-accent">principal</span>
+                    ) : (
+                      <button
+                        className="btn-ghost h-7 min-h-0 px-2 text-xs"
+                        onClick={() => setPartyLead(m.id)}
+                      >
+                        Tornar principal
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <p className="mb-2 text-xs text-muted">
+                O principal vem primeiro nas listas: “Claimir e Roseli”.
+              </p>
+            </>
           ) : (
             <p className="mb-2 text-sm text-muted">
               Sem ligação com ninguém. Quem é da mesma família fica sempre na mesma mesa na distribuição.
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <button className="btn-secondary" onClick={() => addPlusOne(g.id)}>
-              <UserPlus size={16} /> Adicionar acompanhante
-            </button>
-            {g.partyId && (
-              <button className="btn-ghost" onClick={() => unlinkHousehold(g.id)}>
-                <Unlink size={16} /> Sair da família
-              </button>
-            )}
             <div className="flex min-w-[14rem] flex-1 gap-2">
               <GuestPicker
                 value={linkTo}
                 onChange={setLinkTo}
                 exclude={[g.id, ...household.map((h) => h.id)]}
-                placeholder="Ligar com…"
+                placeholder="Buscar na lista quem é da família…"
+                label="Ligar à família de"
               />
               <button
-                className="btn-secondary"
+                className="btn-secondary shrink-0"
                 disabled={!linkTo}
                 onClick={() => linkTo && (linkHousehold([g.id, linkTo]), setLinkTo(null))}
               >
-                <Link2 size={16} />
+                <Link2 size={16} /> Confirmar
               </button>
             </div>
+            {g.partyId && (
+              <button className="btn-ghost" onClick={() => unlinkHousehold(g.id)}>
+                <Unlink size={16} /> Sair da família
+              </button>
+            )}
           </div>
         </section>
 

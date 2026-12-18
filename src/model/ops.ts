@@ -118,7 +118,11 @@ export function deleteGuests(doc: PlanDoc, ids: string[]): void {
   const counts = new Map<string, number>();
   for (const g of Object.values(doc.guests))
     if (g.partyId) counts.set(g.partyId, (counts.get(g.partyId) ?? 0) + 1);
-  for (const g of Object.values(doc.guests)) if (g.partyId && counts.get(g.partyId) === 1) g.partyId = null;
+  for (const g of Object.values(doc.guests))
+    if (g.partyId && counts.get(g.partyId) === 1) {
+      g.partyId = null;
+      delete g.partyLead;
+    }
 }
 
 /** When capacity shrinks, try to move overflowing guests into free lower seats. */

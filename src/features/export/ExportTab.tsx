@@ -140,7 +140,7 @@ export default function ExportTab() {
         <Card
           icon={<FileSpreadsheet size={18} />}
           title="Planilha"
-          desc="Todos os convidados com formando e mesa, e outra aba com a lista de cada mesa."
+          desc="Uma aba com todos os convidados e uma aba por formando, mesa por mesa, com os casais numa linha só."
         >
           <div className="flex flex-wrap gap-2">
             {btn(

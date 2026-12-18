@@ -6,6 +6,23 @@ export const UNNAMED = 'Convidado sem nome';
 export const PLUS_ONE = 'Acompanhante de';
 export const isPlusOne = (g: Pick<Guest, 'firstName'>) => g.firstName === PLUS_ONE;
 
+/**
+ * A family's members, main person first: the one marked as main, otherwise the first in seat order (the order the
+ * lists were typed in), then by name. A placeholder plus-one never comes first.
+ */
+export const orderParty = <T extends Pick<Guest, 'firstName' | 'lastName' | 'partyLead' | 'seat'>>(
+  members: T[],
+): T[] => {
+  const seat = (g: T) => g.seat ?? Number.MAX_SAFE_INTEGER;
+  return [...members].sort(
+    (a, b) =>
+      Number(!!b.partyLead) - Number(!!a.partyLead) ||
+      Number(isPlusOne(a)) - Number(isPlusOne(b)) ||
+      seat(a) - seat(b) ||
+      fullName(a).localeCompare(fullName(b)),
+  );
+};
+
 export const fullName = (g: Pick<Guest, 'firstName' | 'lastName'>) =>
   [g.firstName, g.lastName].filter(Boolean).join(' ').trim() || UNNAMED;
 

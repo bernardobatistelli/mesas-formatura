@@ -13,7 +13,8 @@ import {
   Scale,
 } from 'lucide-react';
 import { cx, EmptyState, GroupChip } from '../../components/ui';
-import { fullName, isPlusOne, matchesName, splitName } from '../../model/names';
+import { fullName, matchesName, orderParty, splitName } from '../../model/names';
+import { planIndex } from '../../model/selectors';
 import type { Guest, Rsvp } from '../../model/types';
 import { addGuest, linkHousehold, removeGuests, updateGuest, updateGuests } from '../../store/actions';
 import { usePlan } from '../../store/planStore';
@@ -45,17 +46,16 @@ export function GuestsTab() {
     [doc.groups],
   );
   const filtered = useMemo(() => {
-    const isPlus = (g: Guest) => Number(isPlusOne(g));
-    // households stay adjacent, ordered by their host's name
+    // households stay adjacent, under their main person's name, main person first
+    const rank = new Map<string, number>();
     const hostKey = new Map<string, string>();
-    for (const g of guests) {
-      if (!g.partyId) continue;
-      const cur = hostKey.get(g.partyId);
-      const key = (isPlus(g) ? '~' : '') + fullName(g);
-      if (!cur || key < cur) hostKey.set(g.partyId, key);
+    for (const [pid, members] of planIndex(doc).parties) {
+      const ordered = orderParty(members);
+      ordered.forEach((m, i) => rank.set(m.id, i));
+      hostKey.set(pid, fullName(ordered[0]));
     }
     const sortKey = (g: Guest) =>
-      g.partyId ? hostKey.get(g.partyId)!.replace(/^~/, '') + '\u0000' + g.partyId : fullName(g);
+      g.partyId && hostKey.has(g.partyId) ? hostKey.get(g.partyId)! + '\u0000' + g.partyId : fullName(g);
     return guests
       .filter(
         (g) =>
@@ -63,8 +63,8 @@ export function GuestsTab() {
           (group === 'all' || (group === 'none' ? !g.groupId : g.groupId === group)),
       )
       .filter((g) => matchesName(g, q))
-      .sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || isPlus(a) - isPlus(b));
-  }, [guests, q, rsvp, group]);
+      .sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+  }, [guests, doc, q, rsvp, group]);
 
   const counts = useMemo(
     () => ({

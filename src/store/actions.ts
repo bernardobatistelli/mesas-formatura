@@ -9,7 +9,7 @@ import {
   nextTableNumber,
   isSegment,
 } from '../model/factory';
-import { fullName, PLUS_ONE } from '../model/names';
+import { fullName } from '../model/names';
 import {
   assignGuests,
   compactTable,
@@ -88,24 +88,22 @@ export function unlinkHousehold(id: string) {
     if (!g?.partyId) return false;
     const pid = g.partyId;
     g.partyId = null;
+    delete g.partyLead;
     const rest = Object.values(d.guests).filter((x) => x.partyId === pid);
-    if (rest.length === 1) rest[0].partyId = null;
+    if (rest.length === 1) {
+      rest[0].partyId = null;
+      delete rest[0].partyLead;
+    }
   });
 }
 
-export function addPlusOne(hostId: string) {
-  commit('Adicionar acompanhante', (d) => {
-    const host = d.guests[hostId];
-    if (!host) return false;
-    if (!host.partyId) host.partyId = uid();
-    const g = makeGuest({
-      firstName: PLUS_ONE,
-      lastName: fullName(host),
-      groupId: host.groupId,
-      partyId: host.partyId,
-      rsvp: host.rsvp,
-    });
-    d.guests[g.id] = g;
+/** Make this guest the family's main person: their name comes first in lists and in the spreadsheet. */
+export function setPartyLead(id: string) {
+  commit('Mudar principal da família', (d) => {
+    const g = d.guests[id];
+    if (!g?.partyId || g.partyLead) return false;
+    for (const x of Object.values(d.guests)) if (x.partyId === g.partyId) delete x.partyLead;
+    g.partyLead = true;
   });
 }
 

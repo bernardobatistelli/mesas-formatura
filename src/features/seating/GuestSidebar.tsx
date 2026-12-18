@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, GripVertical, Link2, Lock, Search, Users } from 'lucide-react';
 import { cx } from '../../components/ui';
 import { inkOn, NEUTRAL_SEAT } from '../../lib/colors';
-import { fullName, isPlusOne, matchesName } from '../../model/names';
+import { fullName, matchesName, orderParty } from '../../model/names';
 import { isSeatable, planIndex } from '../../model/selectors';
 import type { Guest, Group, PlanDoc, Table } from '../../model/types';
 import { usePlan } from '../../store/planStore';
@@ -140,7 +140,7 @@ export function GuestSidebar({ doc, mobile }: { doc: PlanDoc; mobile: boolean })
         if (members.length)
           out.push({
             key: g.partyId,
-            members: members.sort((a, b) => Number(isPlusOne(a)) - Number(isPlusOne(b))),
+            members: orderParty(members),
           });
       } else if (match(g)) {
         seen.add(g.id);
